@@ -48,7 +48,9 @@
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
+    "react-native-skia": "2.15.5",
     "react-native-web": "~0.21.4",
+    "victory-native": "^44.0.0",
     "zod": "^3.25.76",
     "zustand": "^5.1.0"
   },
