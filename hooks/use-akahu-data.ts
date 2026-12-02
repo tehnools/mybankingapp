@@ -4,6 +4,7 @@ import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
+  type DefinedUseQueryResult,
   type InfiniteData,
   type QueryClient,
   type UseInfiniteQueryResult,
@@ -84,8 +85,7 @@ const resolveSyncWindow = async (
   }
 
   const cachedCount = await getTransactionCountForAccountFromDb(accountId)
-  const syncState =
-    (await getTransactionSyncStateFromDb(scopeKey)) ?? (await getTransactionSyncStateFromDb("all"))
+  const syncState = (await getTransactionSyncStateFromDb(scopeKey)) ?? (await getTransactionSyncStateFromDb("all"))
 
   if (cachedCount === 0 || !syncState) {
     return {
@@ -114,10 +114,7 @@ const resolveSyncWindow = async (
     const overlapStartIso = Number.isNaN(newestMs)
       ? targetEarliestIso
       : new Date(
-          Math.max(
-            newestMs - INCREMENTAL_LOOKBACK_DAYS * 24 * 60 * 60 * 1000,
-            new Date(targetEarliestIso).getTime(),
-          ),
+          Math.max(newestMs - INCREMENTAL_LOOKBACK_DAYS * 24 * 60 * 60 * 1000, new Date(targetEarliestIso).getTime()),
         ).toISOString()
 
     windows.push({
@@ -237,9 +234,25 @@ export const usePasteAkahuClipboard = (): UseMutationResult<AkahuClipboardPasteR
   })
 }
 
-export const useAkahuStoredSettings = (): UseQueryResult<AkahuStoredSettings, Error> => {
+const INITIAL_STORED_SETTINGS: AkahuStoredSettings = {
+  appToken: "",
+  accessToken: "",
+  hasPin: false,
+  biometricEnabled: false,
+  hasStoredTokens: false,
+  biometricsDisabledByOs: false,
+}
+
+const INITIAL_CONNECTION_STATUS: AkahuConnectionStatus = {
+  connected: false,
+  user: null,
+}
+
+export const useAkahuStoredSettings = (): DefinedUseQueryResult<AkahuStoredSettings, Error> => {
   return useQuery<AkahuStoredSettings, Error>({
     queryKey: ["akahu", "stored-settings"],
+    initialData: INITIAL_STORED_SETTINGS,
+    initialDataUpdatedAt: 0,
     queryFn: async (): Promise<AkahuStoredSettings> => {
       const bioSync = await SecurityManager.syncDeviceBiometricAvailability()
       const stored = await akahuClient.getStoredCredentials()
@@ -247,7 +260,7 @@ export const useAkahuStoredSettings = (): UseQueryResult<AkahuStoredSettings, Er
 
       const appToken = stored.appToken || ""
       const accessToken = stored.accessToken || ""
-      const hasStoredTokens = Boolean(appToken && accessToken)
+      const hasStoredTokens = appToken.length > 0 && accessToken.length > 0
 
       return {
         appToken,
@@ -353,9 +366,11 @@ export const useVerifyPinForEdit = (): UseMutationResult<boolean, Error, string>
   })
 }
 
-export const useAkahuConnection = (): UseQueryResult<AkahuConnectionStatus, Error> => {
+export const useAkahuConnection = (): DefinedUseQueryResult<AkahuConnectionStatus, Error> => {
   return useQuery<AkahuConnectionStatus, Error>({
     queryKey: ["akahu", "connection"],
+    initialData: INITIAL_CONNECTION_STATUS,
+    initialDataUpdatedAt: 0,
     queryFn: async (): Promise<AkahuConnectionStatus> => {
       try {
         await akahuClient.initialize()
@@ -539,8 +554,10 @@ export const useWipeAkahuTokens = (): UseMutationResult<boolean, Error, void> =>
 }
 
 export const useAkahuAccounts = (): UseQueryResult<BankAccount[], Error> => {
+  const { data: storedSettings } = useAkahuStoredSettings()
   const { data: connection } = useAkahuConnection()
   const queryClient = useQueryClient()
+  const hasSession = storedSettings.hasStoredTokens || connection.connected
 
   return useQuery<BankAccount[], Error>({
     queryKey: ["akahu", "accounts"],
@@ -559,12 +576,14 @@ export const useAkahuAccounts = (): UseQueryResult<BankAccount[], Error> => {
         throw error
       }
     },
-    enabled: !!connection?.connected,
+    enabled: hasSession,
   })
 }
 
 export const useAkahuConnectionsMap = (): UseQueryResult<Record<string, BankConnection>, Error> => {
+  const { data: storedSettings } = useAkahuStoredSettings()
   const { data: connection } = useAkahuConnection()
+  const hasSession = storedSettings.hasStoredTokens || connection.connected
 
   return useQuery<Record<string, BankConnection>, Error>({
     queryKey: ["akahu", "connections"],
@@ -576,7 +595,7 @@ export const useAkahuConnectionsMap = (): UseQueryResult<Record<string, BankConn
       }
       return map
     },
-    enabled: !!connection?.connected,
+    enabled: hasSession,
   })
 }
 
@@ -709,9 +728,7 @@ export const useInfiniteAccountTransactions = (
   })
 }
 
-export const useAkahuTransactions = (
-  filters: TransactionFilterOptions = {},
-): UseQueryResult<Transaction[], Error> => {
+export const useAkahuTransactions = (filters: TransactionFilterOptions = {}): UseQueryResult<Transaction[], Error> => {
   const { data: connection } = useAkahuConnection()
 
   return useQuery<Transaction[], Error>({
