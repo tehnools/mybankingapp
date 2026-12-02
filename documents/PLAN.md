@@ -45,25 +45,25 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 
 ## Phase 4: Home Dashboard — Accounts & Purchase Type Pie Graphs — Next
 
-**Goal:** Build the **Home** tab (`app/index.tsx`) with interactive 2D donut/pie charts and a date-range filter powered by local SQLite data across all connected accounts, using a **swappable chart abstraction** (`components/charts/` + `types/charts.ts`) backed initially by `react-native-gifted-charts` (`react-native-svg` + `expo-linear-gradient`) so the charting library can be swapped later (e.g. to `victory-native` XL + Skia) without changing screen or hook code.
+**Goal:** Build the **Home** tab (`app/index.tsx`) with interactive 2D donut/pie charts and a date-range filter powered by local SQLite data across all connected accounts, using a **swappable chart abstraction** (`components/charts/` + `types/charts.ts`) backed by **`victory-native` (XL) + `@shopify/react-native-skia`** for GPU-accelerated rendering on large datasets (while keeping screens decoupled from the charting library).
 
 1. **Swappable Chart Layer (`types/charts.ts`, `components/charts/`)**:
    - Define library-agnostic chart data & prop interfaces (`DonutChartSlice`, `DonutChartProps`, `LineChartSeries`, `ChartLegendItem`).
-   - Wrap `react-native-gifted-charts` inside `components/charts/donut-chart.tsx` and `components/charts/chart-legend.tsx` so screens never import charting-library primitives directly.
+   - Wrap `victory-native` (`PolarChart` + `Pie.Chart` on Skia) inside `components/charts/donut-chart.tsx` and `components/charts/chart-legend.tsx` so screens never import charting-library primitives directly.
 2. **Accounts Breakdown Pie Graph**:
    - Displays each connected bank account's share of total funds.
    - Includes a **color-coded list of bank accounts as a legend** (using each bank's eyedropped brand color / distinct shade + account name + NZD balance).
 3. **Purchase Type / Category Spending Pie Graph**:
-   - Collates debit spending across all connected accounts using `useAkahuCategorySpending({ startDate, endDate })`.
+   - Defaults to showing **all-time spending since the earliest possible transaction** across all connected accounts, aggregated directly in SQLite via `useAkahuCategorySpending` so large multi-year datasets stay instant.
    - Groups uncategorized or unsure purchase types under **"Other"** so the chart stays clean and readable.
 4. **Date Range Selector**:
-   - Allows switching periods (e.g. `1M`, `3M`, `6M`, `1Y`), automatically triggering `useBackfillHistoricalTransactions` when an older range is requested.
+   - Defaults to **All Time (since earliest synced transaction)** with quick period filters (`All`, `1Y`, `6M`, `3M`, `1M`), and supports triggering `useBackfillHistoricalTransactions` to pull even older history from Akahu.
 
 ---
 
-## Phase 5: Net Gain & Net Worth Line Chart
+## Phase 5: Overall Savings, Net Gain & Net Worth Line Chart
 
-**Goal:** Add a swappable `<LineChart>` wrapper in `components/charts/` calculating and visualizing **Net Gain** (cashflow: income minus spending per period) and **Net Worth / Net Balance** trends over time across all connected accounts.
+**Goal:** Add a swappable Skia `<LineChart>` wrapper (`CartesianChart` + `Line` via `victory-native` XL) in `components/charts/` calculating and visualizing **overall savings across all accounts**, **Net Gain** (income minus spending per period), and **Net Worth / Net Balance** trends over large multi-year datasets using SQLite aggregation and smooth UI-thread scrubbing.
 
 ---
 
