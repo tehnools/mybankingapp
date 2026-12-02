@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   buildAccountsDonutSlices,
+  buildCategorySpendingDonutSlices,
   DEFAULT_CHART_PALETTE,
   formatCurrencyNzd,
   getDashboardDateRangeStartIso,
+  OTHER_CATEGORY_COLOR,
 } from "../chart"
-import type { BankAccount, BankConnection, DashboardDateRange } from "../../types"
+import type { BankAccount, BankConnection, CategorySpendingSummary, DashboardDateRange } from "../../types"
 
 describe("formatCurrencyNzd: formats numeric amounts as NZD currency strings with a leading minus for negatives", () => {
   it("formats positive whole and decimal numbers in NZD", () => {
@@ -169,5 +171,66 @@ describe("buildAccountsDonutSlices: turns positive-balance bank accounts into so
     expect(slices).toHaveLength(1)
     expect(slices[0].color).toBe(DEFAULT_CHART_PALETTE[0])
     expect(slices[0].percentageText).toBe("100%")
+  })
+})
+
+describe("buildCategorySpendingDonutSlices: aggregates spending categories and groups unsure or tail categories into Other", () => {
+  it("returns an empty array when summaries are empty or all totals are zero or negative", () => {
+    expect(buildCategorySpendingDonutSlices([])).toEqual([])
+    expect(
+      buildCategorySpendingDonutSlices([
+        { category: "Groceries", totalAmount: 0, transactionCount: 0 },
+        { category: "Refund", totalAmount: -25, transactionCount: 1 },
+      ]),
+    ).toEqual([])
+  })
+
+  it("merges unsure category labels and overflow tail categories into a single Other slice", () => {
+    const summaries: CategorySpendingSummary[] = [
+      { category: "Groceries", totalAmount: 400, transactionCount: 8 },
+      { category: "Dining", totalAmount: 200, transactionCount: 5 },
+      { category: "General", totalAmount: 100, transactionCount: 2 },
+      { category: "Uncategorised", totalAmount: 50, transactionCount: 1 },
+      { category: "Transport", totalAmount: 150, transactionCount: 4 },
+      { category: "Utilities", totalAmount: 100, transactionCount: 2 },
+    ]
+
+    const slices = buildCategorySpendingDonutSlices(summaries, 2)
+
+    expect(slices).toHaveLength(3)
+    expect(slices[0]).toEqual({
+      id: "Groceries",
+      label: "Groceries",
+      value: 400,
+      color: DEFAULT_CHART_PALETTE[0],
+      formattedValue: "$400.00",
+      percentageText: "40%",
+      subtitle: "8 transactions",
+    })
+    expect(slices[1].id).toBe("Dining")
+    expect(slices[1].color).toBe(DEFAULT_CHART_PALETTE[1])
+    expect(slices[1].percentageText).toBe("20%")
+    expect(slices[2]).toEqual({
+      id: "Other",
+      label: "Other",
+      value: 400,
+      color: OTHER_CATEGORY_COLOR,
+      formattedValue: "$400.00",
+      percentageText: "40%",
+      subtitle: "9 transactions",
+    })
+  })
+
+  it("uses singular transaction label and one decimal place for slices under 10%", () => {
+    const summaries: CategorySpendingSummary[] = [
+      { category: "Rent", totalAmount: 950, transactionCount: 2 },
+      { category: "Coffee", totalAmount: 50, transactionCount: 1 },
+    ]
+
+    const slices = buildCategorySpendingDonutSlices(summaries)
+
+    expect(slices).toHaveLength(2)
+    expect(slices[1].percentageText).toBe("5.0%")
+    expect(slices[1].subtitle).toBe("1 transaction")
   })
 })

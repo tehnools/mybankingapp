@@ -63,3 +63,80 @@ export const buildAccountsDonutSlices = (
     }
   })
 }
+
+export const buildCategorySpendingDonutSlices = (
+  summaries: CategorySpendingSummary[],
+  maxPrimarySlices = 6,
+): DonutChartSlice[] => {
+  const knownBuckets = new Map<string, { totalAmount: number; transactionCount: number }>()
+  let otherAmount = 0
+  let otherCount = 0
+
+  for (const summary of summaries) {
+    if (summary.totalAmount <= 0) continue
+    const normalizedKey = summary.category.trim().toLowerCase()
+    if (UNSURE_CATEGORY_NAMES.has(normalizedKey)) {
+      otherAmount += summary.totalAmount
+      otherCount += summary.transactionCount
+      continue
+    }
+
+    const existing = knownBuckets.get(summary.category)
+    if (existing) {
+      existing.totalAmount += summary.totalAmount
+      existing.transactionCount += summary.transactionCount
+    } else {
+      knownBuckets.set(summary.category, {
+        totalAmount: summary.totalAmount,
+        transactionCount: summary.transactionCount,
+      })
+    }
+  }
+
+  const sortedKnown = Array.from(knownBuckets.entries()).sort(
+    (a, b): number => b[1].totalAmount - a[1].totalAmount,
+  )
+
+  const primary = sortedKnown.slice(0, maxPrimarySlices)
+  const overflow = sortedKnown.slice(maxPrimarySlices)
+
+  for (const [, bucket] of overflow) {
+    otherAmount += bucket.totalAmount
+    otherCount += bucket.transactionCount
+  }
+
+  const totalSpending =
+    primary.reduce((sum: number, [, bucket]): number => sum + bucket.totalAmount, 0) + otherAmount
+
+  if (totalSpending <= 0) {
+    return []
+  }
+
+  const slices: DonutChartSlice[] = primary.map(([category, bucket], index: number): DonutChartSlice => {
+    const pct = (bucket.totalAmount / totalSpending) * 100
+    return {
+      id: category,
+      label: category,
+      value: bucket.totalAmount,
+      color: DEFAULT_CHART_PALETTE[index % DEFAULT_CHART_PALETTE.length],
+      formattedValue: formatCurrencyNzd(bucket.totalAmount),
+      percentageText: `${pct.toFixed(pct >= 10 ? 0 : 1)}%`,
+      subtitle: `${bucket.transactionCount} ${bucket.transactionCount === 1 ? "transaction" : "transactions"}`,
+    }
+  })
+
+  if (otherAmount > 0) {
+    const pct = (otherAmount / totalSpending) * 100
+    slices.push({
+      id: "Other",
+      label: "Other",
+      value: otherAmount,
+      color: OTHER_CATEGORY_COLOR,
+      formattedValue: formatCurrencyNzd(otherAmount),
+      percentageText: `${pct.toFixed(pct >= 10 ? 0 : 1)}%`,
+      subtitle: `${otherCount} ${otherCount === 1 ? "transaction" : "transactions"}`,
+    })
+  }
+
+  return slices
+}
