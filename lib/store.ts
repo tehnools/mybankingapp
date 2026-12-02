@@ -1,7 +1,14 @@
 import { AppState, Platform, type AppStateStatus } from "react-native"
 import { create } from "zustand"
 import { focusManager } from "@tanstack/react-query"
-import type { AppStoreState, LockScreenState, PinFlowMode, SettingsFormState } from "../types"
+import type {
+  AppStoreState,
+  DashboardStoreState,
+  HomeChartMode,
+  LockScreenState,
+  PinFlowMode,
+  SettingsFormState,
+} from "../types"
 
 export const useAppStore = create<AppStoreState>((set) => ({
   accounts: [],
@@ -36,6 +43,13 @@ export const useLockScreenStore = create<LockScreenState>((set) => ({
   pinInput: "",
   setPinInput: (pinInput: string) => set({ pinInput }),
   clearPinInput: () => set({ pinInput: "" }),
+}))
+
+export const useDashboardStore = create<DashboardStoreState>((set) => ({
+  activeChartMode: "accounts",
+  selectedAccountSliceId: null,
+  setActiveChartMode: (activeChartMode: HomeChartMode) => set({ activeChartMode }),
+  setSelectedAccountSliceId: (selectedAccountSliceId: string | null) => set({ selectedAccountSliceId }),
 }))
 
 export const useSettingsFormStore = create<SettingsFormState>((set) => ({
