@@ -7,7 +7,9 @@ import {
   BankAccountSchema,
   BankConnectionUpsertInputSchema,
   BankTransactionDbRowTransformSchema,
+  CategorySpendingSummaryDbRowTransformSchema,
   createBankConnectionDbRowTransformSchema,
+  parseValidRows,
   PendingConnectionBrandingRowTransformSchema,
   TransactionSchema,
   type BankAccount,
@@ -17,6 +19,7 @@ import {
   type BankConnectionUpsertInput,
   type BankTransactionDbRow,
   type CategorySpendingSummary,
+  type CategorySpendingSummaryDbRow,
   type PendingConnectionBranding,
   type Transaction,
   type TransactionFilterOptions,
@@ -27,10 +30,6 @@ import {
 const DB_NAME = "nz_money_manager.db"
 
 const BankConnectionDbRowTransformSchema = createBankConnectionDbRowTransformSchema(getLogoUriFromFileName)
-const BankAccountDbRowListTransformSchema = z.array(BankAccountDbRowTransformSchema)
-const BankConnectionDbRowListTransformSchema = z.array(BankConnectionDbRowTransformSchema)
-const PendingConnectionBrandingListTransformSchema = z.array(PendingConnectionBrandingRowTransformSchema)
-const BankTransactionDbRowListTransformSchema = z.array(BankTransactionDbRowTransformSchema)
 const BankAccountUpsertListSchema = z.array(BankAccountSchema)
 const BankConnectionUpsertListSchema = z.array(BankConnectionUpsertInputSchema)
 const TransactionUpsertListSchema = z.array(TransactionSchema)
@@ -121,7 +120,7 @@ export const getCachedAccountsFromDb = async (): Promise<BankAccount[]> => {
   }
 
   const rows = await db.getAllAsync<BankAccountDbRow>("SELECT * FROM bank_accounts ORDER BY bank ASC, name ASC;")
-  return BankAccountDbRowListTransformSchema.parse(rows)
+  return parseValidRows(rows, BankAccountDbRowTransformSchema)
 }
 
 export const getCachedAccountByIdFromDb = async (accountId: string): Promise<BankAccount | null> => {
@@ -133,7 +132,9 @@ export const getCachedAccountByIdFromDb = async (accountId: string): Promise<Ban
   const row = await db.getFirstAsync<BankAccountDbRow>("SELECT * FROM bank_accounts WHERE id = ? LIMIT 1;", [
     accountId,
   ])
-  return row ? BankAccountDbRowTransformSchema.parse(row) : null
+  if (!row) return null
+  const parsed = BankAccountDbRowTransformSchema.safeParse(row)
+  return parsed.success ? parsed.data : null
 }
 
 export const upsertAccountsToDb = async (accounts: BankAccount[]): Promise<void> => {
@@ -178,7 +179,7 @@ export const getCachedConnectionsFromDb = async (): Promise<BankConnection[]> =>
   }
 
   const rows = await db.getAllAsync<BankConnectionDbRow>("SELECT * FROM bank_connections ORDER BY name ASC;")
-  return BankConnectionDbRowListTransformSchema.parse(rows)
+  return parseValidRows(rows, BankConnectionDbRowTransformSchema)
 }
 
 export const getCachedConnectionByIdFromDb = async (connectionId: string): Promise<BankConnection | null> => {
@@ -190,7 +191,9 @@ export const getCachedConnectionByIdFromDb = async (connectionId: string): Promi
   const row = await db.getFirstAsync<BankConnectionDbRow>("SELECT * FROM bank_connections WHERE id = ? LIMIT 1;", [
     connectionId,
   ])
-  return row ? BankConnectionDbRowTransformSchema.parse(row) : null
+  if (!row) return null
+  const parsed = BankConnectionDbRowTransformSchema.safeParse(row)
+  return parsed.success ? parsed.data : null
 }
 
 export const upsertConnectionsToDb = async (connections: BankConnectionUpsertInput[]): Promise<void> => {
@@ -227,7 +230,7 @@ export const getConnectionsNeedingBranding = async (): Promise<PendingConnection
   const rows = await db.getAllAsync<BankConnectionDbRow>(
     "SELECT * FROM bank_connections WHERE logo_url IS NOT NULL AND (logo_file IS NULL OR primary_color IS NULL);",
   )
-  return PendingConnectionBrandingListTransformSchema.parse(rows)
+  return parseValidRows(rows, PendingConnectionBrandingRowTransformSchema)
 }
 
 export const updateConnectionBranding = async (
@@ -347,7 +350,7 @@ export const getCachedTransactionsFromDb = async (filters: TransactionFilterOpti
     `SELECT * FROM bank_transactions ${whereSql} ORDER BY date DESC, id DESC;`,
     params,
   )
-  return BankTransactionDbRowListTransformSchema.parse(rows)
+  return parseValidRows(rows, BankTransactionDbRowTransformSchema)
 }
 
 export const getCachedTransactionsByAccountIdFromDb = async (accountId: string): Promise<Transaction[]> =>
@@ -386,7 +389,7 @@ export const getCachedTransactionsPageFromDb = async (
     `SELECT * FROM bank_transactions ${whereSql} ORDER BY date DESC, id DESC LIMIT ? OFFSET ?;`,
     [...params, limit, offset],
   )
-  const items = BankTransactionDbRowListTransformSchema.parse(rows)
+  const items = parseValidRows(rows, BankTransactionDbRowTransformSchema)
   const nextOffset = offset + items.length < totalCount ? offset + items.length : null
 
   return {
@@ -438,12 +441,7 @@ export const getCategorySpendingSummaryFromDb = async (
 
   const { whereSql, params } = buildTransactionWhereClause(filters)
   const debitWhereSql = whereSql ? `${whereSql} AND amount < 0` : "WHERE amount < 0"
-  const rows = await db.getAllAsync<{
-    category: string
-    category_group: string | null
-    total_amount: number
-    transaction_count: number
-  }>(
+  const rows = await db.getAllAsync<CategorySpendingSummaryDbRow>(
     `SELECT
        category,
        MAX(category_group) as category_group,
@@ -456,12 +454,7 @@ export const getCategorySpendingSummaryFromDb = async (
     params,
   )
 
-  return rows.map((row) => ({
-    category: row.category,
-    categoryGroup: row.category_group ?? undefined,
-    totalAmount: row.total_amount,
-    transactionCount: row.transaction_count,
-  }))
+  return parseValidRows(rows, CategorySpendingSummaryDbRowTransformSchema)
 }
 
 export const getTransactionCountForAccountFromDb = async (accountId?: string): Promise<number> => {
