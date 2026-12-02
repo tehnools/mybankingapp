@@ -1,7 +1,9 @@
 import { DarkTheme, DefaultTheme, useTheme } from "expo-router"
+import { CHART_PALETTE, OTHER_CATEGORY_COLOR } from "./chart-palette"
 import type { AppTheme } from "../types"
 
 export const TERRACOTTA_CORAL = "#E06D53"
+export { CHART_PALETTE, OTHER_CATEGORY_COLOR }
 
 export const LightAppTheme: AppTheme = {
   ...DefaultTheme,

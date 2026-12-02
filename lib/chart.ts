@@ -1,4 +1,19 @@
-import { DashboardDateRangeSchema, type DashboardDateRange } from "../types"
+import { getFallbackBankColor } from "./bank-colors"
+import { CHART_PALETTE, OTHER_CATEGORY_COLOR } from "./chart-palette"
+import {
+  DashboardDateRangeSchema,
+  type BankAccount,
+  type BankConnection,
+  type CategorySpendingSummary,
+  type ChartLegendItem,
+  type DashboardDateRange,
+  type DonutChartSlice,
+} from "../types"
+
+export const DEFAULT_CHART_PALETTE: ReadonlyArray<string> = CHART_PALETTE
+export { OTHER_CATEGORY_COLOR }
+
+const UNSURE_CATEGORY_NAMES = new Set<string>(["", "general", "uncategorized", "uncategorised", "unknown", "other"])
 
 const RANGE_DAYS_MAP: Record<Exclude<DashboardDateRange, "ALL">, number> = {
   "1Y": 365,
@@ -27,6 +42,37 @@ export const getDashboardDateRangeStartIso = (range: DashboardDateRange): string
   const days = RANGE_DAYS_MAP[parsed.data]
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
 }
+
+const adjustHexBrightness = (hex: string, factor: number): string => {
+  const clean = hex.replace("#", "")
+  if (clean.length !== 6) return hex
+  const channels = [0, 2, 4].map((offset: number): string => {
+    const channel = parseInt(clean.slice(offset, offset + 2), 16)
+    const adjusted = Math.max(0, Math.min(255, Math.round(channel * factor)))
+    return adjusted.toString(16).padStart(2, "0")
+  })
+  return `#${channels.join("")}`.toUpperCase()
+}
+
+const resolveAccountSliceColor = (
+  account: BankAccount,
+  connectionsMap: Record<string, BankConnection>,
+  bankOccurrenceIndex: number,
+  fallbackIndex: number,
+): string => {
+  const conn = account.connectionId ? connectionsMap[account.connectionId] : undefined
+  const baseColor =
+    conn?.primaryColor ||
+    getFallbackBankColor(account.bank) ||
+    DEFAULT_CHART_PALETTE[fallbackIndex % DEFAULT_CHART_PALETTE.length]
+
+  if (bankOccurrenceIndex === 0) {
+    return baseColor
+  }
+  const factors = [1, 1.22, 0.78, 1.38, 0.62]
+  return adjustHexBrightness(baseColor, factors[bankOccurrenceIndex % factors.length])
+}
+
 export const buildAccountsDonutSlices = (
   accounts: BankAccount[],
   connectionsMap: Record<string, BankConnection> = {},
@@ -140,3 +186,13 @@ export const buildCategorySpendingDonutSlices = (
 
   return slices
 }
+
+export const buildLegendItemsFromSlices = (slices: DonutChartSlice[]): ChartLegendItem[] =>
+  slices.map((slice: DonutChartSlice): ChartLegendItem => ({
+    id: slice.id,
+    label: slice.label,
+    color: slice.color,
+    valueText: slice.formattedValue,
+    percentageText: slice.percentageText,
+    subtitle: slice.subtitle,
+  }))

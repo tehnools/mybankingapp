@@ -81,3 +81,46 @@ All text must be rendered using the unified **`<Text>`** component from [`compon
    - Right: Formatted NZD Balance (`colors.positive` or `colors.negative` if `< 0`) + Right Chevron (`>` in `colors.primary`).
 4. **Hero Net Balance Card:**
    - Background: `colors.headerBackground` (`#1C1917`), Bank badge in translucent white (`rgba(255,255,255,0.12)`), Account Type badge tinted with `rgba(224, 109, 83, 0.28)` and `#F7B2A1` text.
+
+---
+
+## 5. Data Visualization & Chart Palette
+
+Charts use a harmonized, high-contrast categorical palette ([`lib/chart-palette.ts`](../lib/chart-palette.ts), re-exported by [`lib/theme.ts`](../lib/theme.ts)) designed to pair with **Terracotta Coral (`#E06D53`)** in both Light (`#FFFFFF`) and Dark (`#1E1C26`) cards:
+
+| Order | Color Name | Hex | Role / Notes |
+| :--- | :--- | :--- | :--- |
+| 1 | **Terracotta Coral** | `#E06D53` | Primary brand slice / top category |
+| 2 | **Ocean Blue** | `#2563EB` | Distinct cool anchor (separates clearly from `#E06D53` for red-green CVD) |
+| 3 | **Warm Amber** | `#D97706` | High-luminance warm accent |
+| 4 | **Deep Teal** | `#0F766E` | Balanced mid-dark cool tone |
+| 5 | **Muted Violet** | `#7C3AED` | Distinct purple hue |
+| 6 | **Botanical Emerald** | `#059669` | Distinct green hue (separated from `#E06D53` by `#2563EB` & `#D97706`) |
+| 7 | **Burnt Sienna** | `#B45309` | Secondary warm earth tone |
+| 8 | **Sky Slate** | `#0284C7` | Secondary cool tone |
+| Universal | **Neutral Stone Grey** | `#78716C` | **Universal color for all Uncategorized / `Other` / Unknown items** (`OTHER_CATEGORY_COLOR`) |
+
+- **Accounts Pie Chart:** Prioritizes each bank's eyedropped `primaryColor` (with brightness shade steps if multiple accounts belong to the same bank) and falls back to `CHART_PALETTE` only for unknown banks.
+- **Uncategorized / `Other` Rule:** Any uncategorized, unknown, or overflow tail bucket is always rendered in **Neutral Stone Grey (`#78716C`)** so users immediately recognize non-categorized spending.
+
+---
+
+## 6. Accessibility & Disability Guidelines
+
+All UI and data visualizations must remain usable for people with visual, color-vision, motor, and cognitive disabilities:
+
+1. **Color Vision Deficiency (Colorblindness):**
+   - **Never rely on color alone** to convey meaning.
+   - Always pair chart slice colors with **text labels, percentages, and a color-coded legend**.
+   - Always pair financial states (`positive` / `negative`) with explicit `+` / `-` signs and icons (e.g. alert/checkmark icons in status banners).
+2. **Contrast & Readability (WCAG AA):**
+   - Body and secondary metadata text should maintain at least **4.5:1** contrast against its surface (`#68615C` on `#FAF8F6`/`#FFFFFF` in light mode; `#A8A29E` on `#121117`/`#1E1C26` in dark mode).
+   - Dynamic bank-branded cards must compute foreground text via `getReadableTextColor()` (`#1C1917` vs `#FFFFFF`) so balances remain legible on light bank logos (e.g. ASB yellow/gold).
+3. **Screen Readers (TalkBack & VoiceOver):**
+   - Interactive controls, icon-only buttons (PIN pad keys, eye toggle, back/sync pills), and chart legend items should provide clear `accessibilityLabel` and `accessibilityRole` attributes.
+   - Group multi-part rows (Account Name + Bank + Balance) so screen readers announce a single coherent summary.
+4. **Motor & Touch Targets:**
+   - All tappable targets must meet at least **44×44 pt** (`minHeight`/`minWidth` or `hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}` on compact chevrons and icon buttons).
+5. **Dynamic Type & Reduced Motion:**
+   - Avoid clipping text inside fixed-height boxes when OS font size is scaled up (`allowFontScaling` remains enabled by default).
+   - Keep chart and modal animations subtle and functional without blocking interaction.

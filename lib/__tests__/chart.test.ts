@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   buildAccountsDonutSlices,
   buildCategorySpendingDonutSlices,
+  buildLegendItemsFromSlices,
   DEFAULT_CHART_PALETTE,
   formatCurrencyNzd,
   getDashboardDateRangeStartIso,
@@ -232,5 +233,45 @@ describe("buildCategorySpendingDonutSlices: aggregates spending categories and g
     expect(slices).toHaveLength(2)
     expect(slices[1].percentageText).toBe("5.0%")
     expect(slices[1].subtitle).toBe("1 transaction")
+  })
+})
+
+describe("buildLegendItemsFromSlices: maps donut chart slices into color-coded legend items", () => {
+  it("returns an empty array when given no slices", () => {
+    expect(buildLegendItemsFromSlices([])).toEqual([])
+  })
+
+  it("maps slice properties to ChartLegendItem fields while preserving order and optional subtitle", () => {
+    const slices = buildCategorySpendingDonutSlices([{ category: "Coffee", totalAmount: 25, transactionCount: 1 }])
+    const legendItems = buildLegendItemsFromSlices([
+      ...slices,
+      {
+        id: "acc_1",
+        label: "Everyday",
+        value: 100,
+        color: "#0033A0",
+        formattedValue: "$100.00",
+        percentageText: "80%",
+      },
+    ])
+
+    expect(legendItems).toEqual([
+      {
+        id: "Coffee",
+        label: "Coffee",
+        color: DEFAULT_CHART_PALETTE[0],
+        valueText: "$25.00",
+        percentageText: "100%",
+        subtitle: "1 transaction",
+      },
+      {
+        id: "acc_1",
+        label: "Everyday",
+        color: "#0033A0",
+        valueText: "$100.00",
+        percentageText: "80%",
+        subtitle: undefined,
+      },
+    ])
   })
 })
