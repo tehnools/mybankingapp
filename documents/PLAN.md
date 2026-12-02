@@ -58,6 +58,10 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
    - Groups uncategorized or unsure purchase types under **"Other"** so the chart stays clean and readable.
 4. **Date Range Selector**:
    - Defaults to **All Time (since earliest synced transaction)** with quick period filters (`All`, `1Y`, `6M`, `3M`, `1M`), and supports triggering `useBackfillHistoricalTransactions` to pull even older history from Akahu.
+5. **Resilience & Zod Hardening Improvements**:
+   - Guard `formatCurrencyNzd` against non-finite values (`NaN` / `Infinity` → `"$0.00"`).
+   - Add a `CategorySpendingSummaryDbRowTransformSchema` in `types/` for `getCategorySpendingSummaryFromDb` instead of manual row mapping.
+   - Switch `lib/db.ts` SQLite row reads from array-wide `.parse()` to per-row `.safeParse()` so a single corrupt row is skipped rather than failing the whole query.
 
 ---
 
@@ -78,7 +82,7 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 - **CSV & Cloud Spreadsheet Export / Sync:**
   - **Local CSV Export / Share:** 100% offline and free via `expo-file-system` + `expo-sharing`.
   - **Google Sheets (Free, $0 API fees):** Upload/update a Google Sheet created by the app using the non-sensitive `drive.file` scope (avoids paid CASA security audits) via `@react-native-google-signin/google-signin` or `expo-auth-session`.
-  - **Microsoft OneDrive (Free for personal accounts):** Upload `.csv` / `.xlsx` files to OneDrive via Microsoft Graph (`Files.ReadWrite.AppFolder`). *(Note: Microsoft Graph's live `/workbook` Excel API does not support personal OneDrive accounts — file upload works for free, live cell editing requires M365 Business.)*
+  - **Microsoft OneDrive (Free for personal accounts):** Upload `.csv` / `.xlsx` files to OneDrive via Microsoft Graph (`Files.ReadWrite.AppFolder`). _(Note: Microsoft Graph's live `/workbook` Excel API does not support personal OneDrive accounts — file upload works for free, live cell editing requires M365 Business.)_
 
 ---
 
