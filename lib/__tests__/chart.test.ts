@@ -151,8 +151,29 @@ describe("buildAccountsDonutSlices: turns positive-balance bank accounts into so
 
     expect(slices[1].color).toBe("#0033A0")
     expect(slices[1].percentageText).toBe("30%")
-    expect(slices[2].color).not.toBe(slices[1].color)
+    expect(slices[2].color).toBe("#4D70BD")
     expect(slices[2].percentageText).toBe("10%")
+  })
+
+  it("assigns distinct tint and shade steps across 3+ accounts at the same dark bank", () => {
+    const accounts: BankAccount[] = [
+      { id: "bnz_1", connectionId: "conn_bnz", name: "Savings", bank: "BNZ", accountNumber: "01", balance: 4000, type: "savings" },
+      { id: "bnz_2", connectionId: "conn_bnz", name: "Everyday", bank: "BNZ", accountNumber: "02", balance: 3000, type: "checking" },
+      { id: "bnz_3", connectionId: "conn_bnz", name: "Bills", bank: "BNZ", accountNumber: "03", balance: 2000, type: "checking" },
+      { id: "bnz_4", connectionId: "conn_bnz", name: "Tax", bank: "BNZ", accountNumber: "04", balance: 1000, type: "savings" },
+    ]
+    const connectionsMap: Record<string, BankConnection> = {
+      conn_bnz: { id: "conn_bnz", name: "BNZ", primaryColor: "#0033A0" },
+    }
+
+    const slices = buildAccountsDonutSlices(accounts, connectionsMap)
+    const uniqueColors = new Set(slices.map((s) => s.color))
+
+    expect(slices).toHaveLength(4)
+    expect(uniqueColors.size).toBe(4)
+    expect(slices[0].color).toBe("#0033A0")
+    expect(slices[1].color).toBe("#4D70BD")
+    expect(slices[2].color).toBe("#8CA3D4")
   })
 
   it("falls back to DEFAULT_CHART_PALETTE when neither connection color nor known NZ bank matches", () => {

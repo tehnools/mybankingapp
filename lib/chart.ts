@@ -43,16 +43,29 @@ export const getDashboardDateRangeStartIso = (range: DashboardDateRange): string
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
 }
 
-const adjustHexBrightness = (hex: string, factor: number): string => {
-  const clean = hex.replace("#", "")
-  if (clean.length !== 6) return hex
+const blendHexColor = (hex: string, targetHex: string, ratio: number): string => {
+  const cleanSource = hex.replace("#", "")
+  const cleanTarget = targetHex.replace("#", "")
+  if (cleanSource.length !== 6 || cleanTarget.length !== 6) return hex
+
   const channels = [0, 2, 4].map((offset: number): string => {
-    const channel = parseInt(clean.slice(offset, offset + 2), 16)
-    const adjusted = Math.max(0, Math.min(255, Math.round(channel * factor)))
-    return adjusted.toString(16).padStart(2, "0")
+    const sourceChannel = parseInt(cleanSource.slice(offset, offset + 2), 16)
+    const targetChannel = parseInt(cleanTarget.slice(offset, offset + 2), 16)
+    const blended = Math.max(
+      0,
+      Math.min(255, Math.round(sourceChannel + (targetChannel - sourceChannel) * ratio)),
+    )
+    return blended.toString(16).padStart(2, "0")
   })
   return `#${channels.join("")}`.toUpperCase()
 }
+
+const SAME_BANK_SHADE_STEPS: ReadonlyArray<{ target: string; ratio: number }> = [
+  { target: "#FFFFFF", ratio: 0.3 },
+  { target: "#FFFFFF", ratio: 0.55 },
+  { target: "#1C1917", ratio: 0.32 },
+  { target: "#FFFFFF", ratio: 0.72 },
+]
 
 const resolveAccountSliceColor = (
   account: BankAccount,
@@ -69,8 +82,8 @@ const resolveAccountSliceColor = (
   if (bankOccurrenceIndex === 0) {
     return baseColor
   }
-  const factors = [1, 1.22, 0.78, 1.38, 0.62]
-  return adjustHexBrightness(baseColor, factors[bankOccurrenceIndex % factors.length])
+  const step = SAME_BANK_SHADE_STEPS[(bankOccurrenceIndex - 1) % SAME_BANK_SHADE_STEPS.length]
+  return blendHexColor(baseColor, step.target, step.ratio)
 }
 
 export const buildAccountsDonutSlices = (
