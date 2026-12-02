@@ -59,9 +59,9 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 4. **Date Range Selector**:
    - Defaults to **All Time (since earliest synced transaction)** with quick period filters (`All`, `1Y`, `6M`, `3M`, `1M`), and supports triggering `useBackfillHistoricalTransactions` to pull even older history from Akahu.
 5. **Resilience & Zod Hardening Improvements**:
-   - Guard `formatCurrencyNzd` against non-finite values (`NaN` / `Infinity` → `"$0.00"`).
-   - Add a `CategorySpendingSummaryDbRowTransformSchema` in `types/` for `getCategorySpendingSummaryFromDb` instead of manual row mapping.
-   - Switch `lib/db.ts` SQLite row reads from array-wide `.parse()` to per-row `.safeParse()` so a single corrupt row is skipped rather than failing the whole query.
+   - [x] Guard `formatCurrencyNzd` against non-finite values (`NaN` / `Infinity` → `"$0.00"`).
+   - [x] Add `CategorySpendingSummaryDbRowTransformSchema` in `types/store.ts` for `getCategorySpendingSummaryFromDb`.
+   - [x] Switch `lib/db.ts` SQLite row reads from array-wide `.parse()` to per-row `.safeParse()` (`parseValidRows`) so a single corrupt row is skipped rather than failing the whole query.
 
 ---
 

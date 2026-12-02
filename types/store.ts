@@ -119,6 +119,37 @@ export const BankTransactionDbRowTransformSchema = BankTransactionDbRowSchema.tr
   }),
 )
 
+export const CategorySpendingSummaryDbRowSchema = z.object({
+  category: z.string(),
+  category_group: z.string().nullable(),
+  total_amount: z.number(),
+  transaction_count: z.number(),
+})
+export type CategorySpendingSummaryDbRow = z.infer<typeof CategorySpendingSummaryDbRowSchema>
+
+export const CategorySpendingSummaryDbRowTransformSchema = CategorySpendingSummaryDbRowSchema.transform(
+  (row: CategorySpendingSummaryDbRow): CategorySpendingSummary => ({
+    category: row.category,
+    categoryGroup: row.category_group ?? undefined,
+    totalAmount: row.total_amount,
+    transactionCount: row.transaction_count,
+  }),
+)
+
+export const parseValidRows = <TOutput>(
+  rows: unknown[],
+  schema: z.ZodType<TOutput, z.ZodTypeDef, unknown>,
+): TOutput[] => {
+  const parsedRows: TOutput[] = []
+  for (const row of rows) {
+    const result = schema.safeParse(row)
+    if (result.success) {
+      parsedRows.push(result.data)
+    }
+  }
+  return parsedRows
+}
+
 export const SixDigitPinSchema = z.string().regex(/^\d{6}$/, "PIN must be exactly 6 digits.")
 
 export type BiometricAuthResult =
