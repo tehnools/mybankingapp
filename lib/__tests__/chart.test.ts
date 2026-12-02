@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { formatCurrencyNzd, getDashboardDateRangeStartIso } from "../chart"
-import type { DashboardDateRange } from "../../types"
+import {
+  buildAccountsDonutSlices,
+  DEFAULT_CHART_PALETTE,
+  formatCurrencyNzd,
+  getDashboardDateRangeStartIso,
+} from "../chart"
+import type { BankAccount, BankConnection, DashboardDateRange } from "../../types"
 
 describe("formatCurrencyNzd: formats numeric amounts as NZD currency strings with a leading minus for negatives", () => {
   it("formats positive whole and decimal numbers in NZD", () => {
@@ -53,5 +58,116 @@ describe("getDashboardDateRangeStartIso: converts a dashboard range preset into 
 
   it("falls back to undefined instead of throwing when given an invalid runtime range", () => {
     expect(getDashboardDateRangeStartIso("INVALID" as DashboardDateRange)).toBeUndefined()
+  })
+})
+
+describe("buildAccountsDonutSlices: turns positive-balance bank accounts into sorted, brand-colored donut slices", () => {
+  it("returns an empty array when accounts are empty or have no positive balances", () => {
+    expect(buildAccountsDonutSlices([])).toEqual([])
+
+    const nonPositiveAccounts: BankAccount[] = [
+      {
+        id: "acc_cc",
+        name: "Credit Card",
+        bank: "BNZ",
+        accountNumber: "4111-****-1111",
+        balance: -450,
+        type: "credit",
+      },
+      {
+        id: "acc_zero",
+        name: "Empty Savings",
+        bank: "ASB",
+        accountNumber: "12-0000-0000000-00",
+        balance: 0,
+        type: "savings",
+      },
+    ]
+
+    expect(buildAccountsDonutSlices(nonPositiveAccounts)).toEqual([])
+  })
+
+  it("sorts positive accounts descending, uses eyedropped or fallback bank colors, and differentiates same-bank accounts", () => {
+    const accounts: BankAccount[] = [
+      {
+        id: "acc_chk",
+        connectionId: "conn_bnz",
+        name: "Everyday",
+        bank: "BNZ",
+        accountNumber: "02-0001-0000001-00",
+        balance: 1000,
+        type: "checking",
+      },
+      {
+        id: "acc_sav",
+        connectionId: "conn_bnz",
+        name: "Rapid Save",
+        bank: "BNZ",
+        accountNumber: "02-0001-0000002-00",
+        balance: 3000,
+        type: "savings",
+      },
+      {
+        id: "acc_anz",
+        connectionId: "conn_anz",
+        name: "Serious Saver",
+        bank: "ANZ",
+        accountNumber: "01-0001-0000003-00",
+        balance: 6000,
+        type: "savings",
+      },
+      {
+        id: "acc_cc",
+        connectionId: "conn_bnz",
+        name: "Visa",
+        bank: "BNZ",
+        accountNumber: "4111-****-2222",
+        balance: -200,
+        type: "credit",
+      },
+    ]
+
+    const connectionsMap: Record<string, BankConnection> = {
+      conn_bnz: { id: "conn_bnz", name: "BNZ", primaryColor: "#0033A0" },
+    }
+
+    const slices = buildAccountsDonutSlices(accounts, connectionsMap)
+
+    expect(slices).toHaveLength(3)
+    expect(slices.map((s) => s.id)).toEqual(["acc_anz", "acc_sav", "acc_chk"])
+
+    expect(slices[0]).toEqual({
+      id: "acc_anz",
+      label: "Serious Saver",
+      value: 6000,
+      color: "#007DBA",
+      formattedValue: "$6,000.00",
+      percentageText: "60%",
+      subtitle: "ANZ • 01-0001-0000003-00",
+    })
+
+    expect(slices[1].color).toBe("#0033A0")
+    expect(slices[1].percentageText).toBe("30%")
+    expect(slices[2].color).not.toBe(slices[1].color)
+    expect(slices[2].percentageText).toBe("10%")
+  })
+
+  it("falls back to DEFAULT_CHART_PALETTE when neither connection color nor known NZ bank matches", () => {
+    const accounts: BankAccount[] = [
+      {
+        id: "acc_custom",
+        name: "Cash Vault",
+        bank: "Custom Credit Union",
+        accountNumber: "99-0001-0000001-00",
+        balance: 500,
+        type: "savings",
+      },
+    ]
+
+    const slices = buildAccountsDonutSlices(accounts)
+
+    expect(slices).toHaveLength(1)
+    expect(slices[0].color).toBe(DEFAULT_CHART_PALETTE[0])
+    expect(slices[0].percentageText).toBe("100%")
   })
 })
