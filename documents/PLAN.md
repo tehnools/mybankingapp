@@ -45,7 +45,7 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 
 ## Phase 4: Home Dashboard — Accounts & Purchase Type Pie Graphs — Next
 
-**Goal:** Build the **Home** tab (`app/index.tsx`) with interactive 2D donut/pie charts and a date-range filter powered by local SQLite data across all connected accounts, using a **swappable chart abstraction** (`components/charts/` + `types/charts.ts`) backed by **`victory-native` (XL) + `@shopify/react-native-skia`** for GPU-accelerated rendering on large datasets (while keeping screens decoupled from the charting library).
+**Goal:** Build the **Home** tab (`app/index.tsx`) with interactive 2D donut/pie charts and a date-range filter powered by local SQLite data across all connected accounts, using a **swappable chart abstraction** (`components/charts/` + `types/charts.ts`) backed by **`victory-native` (XL) + `react-native-skia`** for GPU-accelerated rendering on large datasets (while keeping screens decoupled from the charting library).
 
 1. **Swappable Chart Layer (`types/charts.ts`, `components/charts/`)**:
    - Define library-agnostic chart data & prop interfaces (`DonutChartSlice`, `DonutChartProps`, `LineChartSeries`, `ChartLegendItem`).
