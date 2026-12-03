@@ -80,6 +80,9 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
   - Cadence options: **Weekly**, **Fortnightly**, **Monthly (default)**, and **Yearly**.
   - Scope: Aggregates **all connected accounts** (no per-account selection).
   - Home Page Entry Point: Card/tile on the Home dashboard routing into the savings goals screen.
+- **Manual CSV Import & Term Deposit / External Wallet Transfer Exclusion:**
+  - Support importing manual CSV statements/accounts for accounts not exposed by Akahu (such as **Term Deposits**, **Wise**, and **Revolut**).
+  - Exclude transfers into Term Deposits and external finance/multi-currency apps (Wise, Revolut) from Spending Breakdown so funding those accounts isn't double-counted as spending when their CSVs are imported.
 - **CSV & Cloud Spreadsheet Export / Sync:**
   - **Local CSV Export / Share:** 100% offline and free via `expo-file-system` + `expo-sharing`.
   - **Google Sheets (Free, $0 API fees):** Upload/update a Google Sheet created by the app using the non-sensitive `drive.file` scope (avoids paid CASA security audits) via `@react-native-google-signin/google-signin` or `expo-auth-session`.
