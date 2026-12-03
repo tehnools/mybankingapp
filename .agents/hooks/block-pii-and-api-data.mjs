@@ -11,11 +11,24 @@ const BLOCKED_FILE_PATTERNS = [
 ]
 
 const BLOCKED_COMMAND_PATTERNS = [
-  { pattern: /\bapi\.akahu\.io\b/i, reason: "Direct Akahu API requests are blocked to prevent incoming API data from entering Gemini context." },
-  { pattern: /\b(curl|wget|http|xh)\b/i, reason: "HTTP/API fetching commands are blocked so incoming API data is never scanned by Gemini." },
-  { pattern: /\badb\s+(pull|exec-out|backup)\b/i, reason: "Pulling device files or app databases via adb is blocked to protect PII." },
+  {
+    pattern: /\bapi\.akahu\.io\b/i,
+    reason: "Direct Akahu API requests are blocked to prevent incoming API data from entering Gemini context.",
+  },
+  {
+    pattern: /\b(curl|wget|http|xh)\b/i,
+    reason: "HTTP/API fetching commands are blocked so incoming API data is never scanned by Gemini.",
+  },
+  {
+    pattern: /\badb\s+(pull|exec-out|backup)\b/i,
+    reason: "Pulling device files or app databases via adb is blocked to protect PII.",
+  },
   { pattern: /\bsqlite3\b/i, reason: "Inspecting local SQLite databases is blocked to protect cached banking PII." },
-  { pattern: /\b(cat|head|tail|less|more|grep|rg|awk|sed)\b[^\n]*(\.env\b|\.sqlite|\.db\b|transactions\.json|accounts\.json)/i, reason: "Reading sensitive or API data files via shell is blocked to protect PII." },
+  {
+    pattern:
+      /\b(cat|head|tail|less|more|grep|rg|awk|sed)\b[^\n]*(\.env\b|\.sqlite|\.db\b|transactions\.json|accounts\.json)/i,
+    reason: "Reading sensitive or API data files via shell is blocked to protect PII.",
+  },
 ]
 
 const SECRET_AND_PII_CONTENT_PATTERNS = [
@@ -23,7 +36,11 @@ const SECRET_AND_PII_CONTENT_PATTERNS = [
   { pattern: /\buser_token_[A-Za-z0-9]{16,}\b/, label: "Akahu User Access Token", skipInTests: false },
   { pattern: /\bBearer\s+[A-Za-z0-9._-]{24,}\b/, label: "Bearer Authorization Token", skipInTests: false },
   { pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/, label: "Private Key", skipInTests: false },
-  { pattern: /"_account"\s*:\s*"acc_[A-Za-z0-9]+"/, label: "Raw Akahu API Transaction/Account Payload", skipInTests: true },
+  {
+    pattern: /"_account"\s*:\s*"acc_[A-Za-z0-9]+"/,
+    label: "Raw Akahu API Transaction/Account Payload",
+    skipInTests: true,
+  },
   { pattern: /"_connection"\s*:\s*"conn_[A-Za-z0-9]+"/, label: "Raw Akahu API Connection Payload", skipInTests: true },
   { pattern: /\b\d{2}-\d{4}-\d{7}-\d{2,3}\b/, label: "NZ Bank Account Number", skipInTests: true },
   { pattern: /\b(?:\d[ -]*?){13,16}\b/, label: "Potential Payment Card Number", skipInTests: true, luhnCheck: true },
@@ -67,6 +84,7 @@ const checkPreInvocation = (payload) => {
   if (!userInput) return {}
 
   const detected = findSensitiveContent(userInput)
+  console.log("!@#!@#", detected)
   if (!detected) return {}
 
   return {
