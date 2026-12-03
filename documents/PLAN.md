@@ -43,21 +43,22 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 
 ---
 
-## Phase 4: Home Dashboard — Accounts & Purchase Type Pie Graphs — Next
+## Phase 4: Home Dashboard — Accounts & Purchase Type Pie Graphs ✅ (Complete)
 
 **Goal:** Build the **Home** tab (`app/index.tsx`) with interactive 2D donut/pie charts and a date-range filter powered by local SQLite data across all connected accounts, using a **swappable chart abstraction** (`components/charts/` + `types/charts.ts`) backed by **`victory-native` (XL) + `react-native-skia`** for GPU-accelerated rendering on large datasets (while keeping screens decoupled from the charting library).
 
 1. **Swappable Chart Layer (`types/charts.ts`, `components/charts/`)**:
-   - Define library-agnostic chart data & prop interfaces (`DonutChartSlice`, `DonutChartProps`, `LineChartSeries`, `ChartLegendItem`).
-   - Wrap `victory-native` (`PolarChart` + `Pie.Chart` on Skia) inside `components/charts/donut-chart.tsx` and `components/charts/chart-legend.tsx` so screens never import charting-library primitives directly.
-2. **Accounts Breakdown Pie Graph**:
-   - Displays each connected bank account's share of total funds.
-   - Includes a **color-coded list of bank accounts as a legend** (using each bank's eyedropped brand color / distinct shade + account name + NZD balance).
-3. **Purchase Type / Category Spending Pie Graph**:
-   - Defaults to showing **all-time spending since the earliest possible transaction** across all connected accounts, aggregated directly in SQLite via `useAkahuCategorySpending` so large multi-year datasets stay instant.
-   - Groups uncategorized or unsure purchase types under **"Other"** so the chart stays clean and readable.
+   - [x] Define library-agnostic chart data & prop interfaces (`DonutChartSlice`, `DonutChartProps`, `LineChartSeries`, `ChartLegendItem`).
+   - [x] Wrap `victory-native` (`PolarChart` + `Pie.Chart` on Skia) inside `components/charts/donut-chart.tsx` and `components/charts/chart-legend.tsx` so screens never import charting-library primitives directly.
+2. **Accounts Breakdown Pie Graph (`components/charts/accounts-breakdown-card.tsx`)**:
+   - [x] Displays each connected bank account's share of total funds.
+   - [x] Includes a **color-coded list of bank accounts as a legend** (using each bank's eyedropped brand color / distinct shade + account name + NZD balance).
+3. **Purchase Type / Category Spending Pie Graph (`components/charts/spending-breakdown-card.tsx`)**:
+   - [x] Defaults to showing **all-time spending since the earliest possible transaction** across all connected accounts, aggregated directly in SQLite via `useAkahuCategorySpending`.
+   - [x] Groups uncategorized or unsure purchase types under **"Other"** (`#78716C`).
+   - [x] Expands a dropdown of individual transaction entries under each category when clicked, and collapses back in when **"All"** is selected.
 4. **Date Range Selector**:
-   - Defaults to **All Time (since earliest synced transaction)** with quick period filters (`All`, `1Y`, `6M`, `3M`, `1M`), and supports triggering `useBackfillHistoricalTransactions` to pull even older history from Akahu.
+   - [x] Defaults to **All Time (since earliest synced transaction)** with quick period filters (`All`, `1Y`, `6M`, `3M`, `1M`).
 5. **Resilience & Zod Hardening Improvements**:
    - [x] Guard `formatCurrencyNzd` against non-finite values (`NaN` / `Infinity` → `"$0.00"`).
    - [x] Add `CategorySpendingSummaryDbRowTransformSchema` in `types/store.ts` for `getCategorySpendingSummaryFromDb`.
