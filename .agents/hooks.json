@@ -1,0 +1,24 @@
+{
+  "pii-and-api-data-guard": {
+    "enabled": true,
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./hooks/block-pii-and-api-data.mjs",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/block-pii-and-api-data.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
