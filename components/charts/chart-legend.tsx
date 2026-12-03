@@ -1,5 +1,6 @@
 import React from "react"
 import { View, StyleSheet, TouchableOpacity } from "react-native"
+import { Ionicons } from "@expo/vector-icons"
 import { Text } from "../app-text"
 import { useAppTheme } from "../../lib/theme"
 import type { ChartLegendItem, ChartLegendProps } from "../../types"
@@ -8,6 +9,7 @@ export const ChartLegend = ({
   items,
   selectedId = null,
   onSelectItem,
+  renderExpandedContent,
   emptyMessage = "No items to display.",
 }: ChartLegendProps): React.JSX.Element => {
   const { colors } = useAppTheme()
@@ -26,50 +28,65 @@ export const ChartLegend = ({
         const isSelected = selectedId === item.id
         const isDimmed = Boolean(selectedId && !isSelected)
         const isLast = index === items.length - 1
+        const expandedContent = isSelected && renderExpandedContent ? renderExpandedContent(item) : null
 
         return (
-          <TouchableOpacity
+          <View
             key={item.id}
-            style={[
-              styles.row,
-              !isLast && { borderBottomWidth: 1, borderBottomColor: colors.border },
-              isSelected && { backgroundColor: colors.primarySoft, borderRadius: 12 },
-              isDimmed && styles.dimmedRow,
-            ]}
-            activeOpacity={0.7}
-            onPress={(): void => {
-              onSelectItem?.(isSelected ? null : item.id)
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`${item.label}, ${item.valueText}, ${item.percentageText}${item.subtitle ? `, ${item.subtitle}` : ""}`}
-            accessibilityState={{ selected: isSelected }}
+            style={!isLast && !isSelected ? { borderBottomWidth: 1, borderBottomColor: colors.border } : undefined}
           >
-            <View style={[styles.colorDot, { backgroundColor: item.color }]} />
+            <TouchableOpacity
+              style={[
+                styles.row,
+                isSelected && { backgroundColor: colors.primarySoft, borderRadius: 12 },
+                isDimmed && styles.dimmedRow,
+              ]}
+              activeOpacity={0.7}
+              onPress={(): void => {
+                onSelectItem?.(isSelected ? null : item.id)
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.label}, ${item.valueText}, ${item.percentageText}${item.subtitle ? `, ${item.subtitle}` : ""}`}
+              accessibilityState={{ selected: isSelected, expanded: Boolean(expandedContent) }}
+            >
+              <View style={[styles.colorDot, { backgroundColor: item.color }]} />
 
-            <View style={styles.labelCol}>
-              <Text style={[styles.labelText, { color: colors.text }]} numberOfLines={1} preventOrphans={false}>
-                {item.label}
-              </Text>
-              {item.subtitle && (
-                <Text
-                  style={[styles.subtitleText, { color: colors.subtext }]}
-                  numberOfLines={1}
-                  preventOrphans={false}
-                >
-                  {item.subtitle}
+              <View style={styles.labelCol}>
+                <Text style={[styles.labelText, { color: colors.text }]} numberOfLines={1} preventOrphans={false}>
+                  {item.label}
                 </Text>
-              )}
-            </View>
+                {item.subtitle && (
+                  <Text
+                    style={[styles.subtitleText, { color: colors.subtext }]}
+                    numberOfLines={1}
+                    preventOrphans={false}
+                  >
+                    {item.subtitle}
+                  </Text>
+                )}
+              </View>
 
-            <View style={styles.valueCol}>
-              <Text style={[styles.valueText, { color: colors.text }]} preventOrphans={false}>
-                {item.valueText}
-              </Text>
-              <Text style={[styles.percentText, { color: colors.subtext }]} preventOrphans={false}>
-                {item.percentageText}
-              </Text>
-            </View>
-          </TouchableOpacity>
+              <View style={styles.valueCol}>
+                <Text style={[styles.valueText, { color: colors.text }]} preventOrphans={false}>
+                  {item.valueText}
+                </Text>
+                <Text style={[styles.percentText, { color: colors.subtext }]} preventOrphans={false}>
+                  {item.percentageText}
+                </Text>
+              </View>
+
+              {renderExpandedContent && (
+                <Ionicons
+                  name={isSelected ? "chevron-up" : "chevron-down"}
+                  size={16}
+                  color={isSelected ? colors.primary : colors.muted}
+                  style={styles.chevronIcon}
+                />
+              )}
+            </TouchableOpacity>
+
+            {expandedContent}
+          </View>
         )
       })}
     </View>
@@ -121,6 +138,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     marginTop: 2,
+  },
+  chevronIcon: {
+    marginLeft: 8,
   },
   emptyBox: {
     paddingVertical: 16,

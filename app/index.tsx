@@ -4,6 +4,7 @@ import { router } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
 import { Text } from "../components/app-text"
 import { AccountsBreakdownCard } from "../components/charts/accounts-breakdown-card"
+import { SpendingBreakdownCard } from "../components/charts/spending-breakdown-card"
 import { useAkahuAccounts, useAkahuConnection, useAkahuStoredSettings } from "../hooks/use-akahu-data"
 import { formatCurrencyNzd } from "../lib/chart"
 import { useDashboardStore } from "../lib/store"
@@ -119,19 +120,7 @@ const HomeScreen = (): React.JSX.Element => {
         )}
       </View>
 
-      {activeChartMode === "accounts" ? (
-        <AccountsBreakdownCard />
-      ) : (
-        <View style={[styles.placeholderCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={[styles.placeholderIcon, { backgroundColor: colors.primarySoft }]}>
-            <Ionicons name="pricetag-outline" size={28} color={colors.primary} />
-          </View>
-          <Text style={[styles.placeholderTitle, { color: colors.text }]}>Spending Breakdown Coming Next</Text>
-          <Text style={[styles.placeholderSubtitle, { color: colors.subtext }]}>
-            Purchase type & category spending chart will be plugged in here next.
-          </Text>
-        </View>
-      )}
+      {activeChartMode === "accounts" ? <AccountsBreakdownCard /> : <SpendingBreakdownCard />}
     </ScrollView>
   )
 }
