@@ -3,6 +3,7 @@ import { create } from "zustand"
 import { focusManager } from "@tanstack/react-query"
 import type {
   AppStoreState,
+  DashboardDateRange,
   DashboardStoreState,
   HomeChartMode,
   LockScreenState,
@@ -47,9 +48,14 @@ export const useLockScreenStore = create<LockScreenState>((set) => ({
 
 export const useDashboardStore = create<DashboardStoreState>((set) => ({
   activeChartMode: "accounts",
+  selectedDateRange: "1M",
   selectedAccountSliceId: null,
+  selectedSpendingSliceId: null,
   setActiveChartMode: (activeChartMode: HomeChartMode) => set({ activeChartMode }),
+  setSelectedDateRange: (selectedDateRange: DashboardDateRange) =>
+    set({ selectedDateRange, selectedSpendingSliceId: null }),
   setSelectedAccountSliceId: (selectedAccountSliceId: string | null) => set({ selectedAccountSliceId }),
+  setSelectedSpendingSliceId: (selectedSpendingSliceId: string | null) => set({ selectedSpendingSliceId }),
 }))
 
 export const useSettingsFormStore = create<SettingsFormState>((set) => ({
