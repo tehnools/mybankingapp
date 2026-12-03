@@ -729,14 +729,16 @@ export const useInfiniteAccountTransactions = (
 }
 
 export const useAkahuTransactions = (filters: TransactionFilterOptions = {}): UseQueryResult<Transaction[], Error> => {
+  const { data: storedSettings } = useAkahuStoredSettings()
   const { data: connection } = useAkahuConnection()
+  const hasSession = storedSettings.hasStoredTokens || connection.connected
 
   return useQuery<Transaction[], Error>({
     queryKey: ["akahu", "transactions", filters.accountId, filters.startDate, filters.endDate],
     queryFn: async (): Promise<Transaction[]> => {
       return await getCachedTransactionsFromDb(filters)
     },
-    enabled: !!connection?.connected,
+    enabled: hasSession,
   })
 }
 
@@ -746,14 +748,16 @@ export const useAkahuAccountTransactions = (accountId?: string): UseQueryResult<
 export const useAkahuCategorySpending = (
   filters: TransactionFilterOptions = {},
 ): UseQueryResult<CategorySpendingSummary[], Error> => {
+  const { data: storedSettings } = useAkahuStoredSettings()
   const { data: connection } = useAkahuConnection()
+  const hasSession = storedSettings.hasStoredTokens || connection.connected
 
   return useQuery<CategorySpendingSummary[], Error>({
     queryKey: ["akahu", "category-spending", filters.accountId, filters.startDate, filters.endDate],
     queryFn: async (): Promise<CategorySpendingSummary[]> => {
       return await getCategorySpendingSummaryFromDb(filters)
     },
-    enabled: !!connection?.connected,
+    enabled: hasSession,
   })
 }
 
