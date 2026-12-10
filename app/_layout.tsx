@@ -1,5 +1,6 @@
 import React from "react"
 import { View, StyleSheet, ActivityIndicator, useColorScheme } from "react-native"
+import { GestureHandlerRootView } from "react-native-gesture-handler"
 import { Tabs, ThemeProvider } from "expo-router"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { SafeAreaProvider } from "react-native-safe-area-context"
@@ -96,6 +97,7 @@ const ThemedTabs = (): React.JSX.Element => {
           backgroundColor: colors.headerBackground,
         },
         headerTintColor: colors.headerText,
+        headerTitleAlign: "center",
         headerTitleStyle: {
           fontWeight: "600",
         },
@@ -143,16 +145,18 @@ const RootLayout = (): React.JSX.Element => {
   const activeTheme = colorScheme === "dark" ? DarkAppTheme : LightAppTheme
 
   return (
-    <SafeAreaProvider>
-      <ThemeProvider value={activeTheme}>
-        <QueryClientProvider client={queryClient}>
-          <AppLockGate>
-            <ThemedTabs />
-          </AppLockGate>
-          <StatusBar style="light" />
-        </QueryClientProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider value={activeTheme}>
+          <QueryClientProvider client={queryClient}>
+            <AppLockGate>
+              <ThemedTabs />
+            </AppLockGate>
+            <StatusBar style="light" />
+          </QueryClientProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   )
 }
 

@@ -1,10 +1,12 @@
 import React from "react"
-import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native"
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native"
+import { ScrollView } from "react-native-gesture-handler"
 import { router } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
 import { Text } from "../components/app-text"
 import { AccountsBreakdownCard } from "../components/charts/accounts-breakdown-card"
 import { SpendingBreakdownCard } from "../components/charts/spending-breakdown-card"
+import { TrendsCard } from "../components/charts/trends-card"
 import { useAkahuAccounts, useAkahuConnection, useAkahuStoredSettings } from "../hooks/use-akahu-data"
 import { formatCurrencyNzd } from "../lib/chart"
 import { useDashboardStore } from "../lib/store"
@@ -18,6 +20,7 @@ const CHART_TABS: ReadonlyArray<{
 }> = [
   { mode: "accounts", label: "Accounts", icon: "pie-chart-outline" },
   { mode: "spending", label: "Spending", icon: "pricetag-outline" },
+  { mode: "trends", label: "Trends", icon: "trending-up-outline" },
 ]
 
 const HomeScreen = (): React.JSX.Element => {
@@ -120,7 +123,13 @@ const HomeScreen = (): React.JSX.Element => {
         )}
       </View>
 
-      {activeChartMode === "accounts" ? <AccountsBreakdownCard /> : <SpendingBreakdownCard />}
+      {activeChartMode === "accounts" ? (
+        <AccountsBreakdownCard />
+      ) : activeChartMode === "spending" ? (
+        <SpendingBreakdownCard />
+      ) : (
+        <TrendsCard />
+      )}
     </ScrollView>
   )
 }
