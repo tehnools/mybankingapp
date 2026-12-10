@@ -5,6 +5,7 @@ import {
   buildCategorySpendingFromTransactions,
   buildLegendItemsFromSlices,
   buildSpendingOverview,
+  buildTrendsOverview,
   DEFAULT_CHART_PALETTE,
   filterGroupedPayeesByKeyword,
   filterTransactionsForSpendingSlice,
@@ -1191,5 +1192,137 @@ describe("buildSpendingOverview: pre-computes slices, legend items, totals, and 
         accountNames: ["Everyday"],
       },
     ])
+  })
+})
+
+describe("buildTrendsOverview: computes Net Worth, Net Gain, and Savings trends with transfer exclusion", () => {
+  const accounts: BankAccount[] = [
+    {
+      id: "acc_chk",
+      connectionId: "conn_bnz",
+      name: "Everyday",
+      bank: "BNZ",
+      accountNumber: "02-0001-0000001-00",
+      balance: 2000,
+      type: "checking",
+    },
+    {
+      id: "acc_sav",
+      connectionId: "conn_bnz",
+      name: "Savings",
+      bank: "BNZ",
+      accountNumber: "02-0001-0000002-00",
+      balance: 5000,
+      type: "savings",
+    },
+  ]
+
+  it("buckets ALL into monthly periods, excludes internal transfers from Net Gain, and walks Net Worth & Savings backwards", () => {
+    const txs: Transaction[] = [
+      {
+        id: "tx_nov_salary",
+        accountId: "acc_chk",
+        connectionId: "conn_bnz",
+        amount: 3000,
+        description: "SALARY NOV",
+        category: "Income",
+        date: "2026-11-10T10:00:00.000Z",
+        type: "credit",
+      },
+      {
+        id: "tx_nov_spend",
+        accountId: "acc_chk",
+        connectionId: "conn_bnz",
+        amount: -1000,
+        description: "WOOLWORTHS",
+        category: "Groceries",
+        date: "2026-11-15T10:00:00.000Z",
+        type: "debit",
+      },
+      {
+        id: "tx_nov_xfer_out",
+        accountId: "acc_chk",
+        connectionId: "conn_bnz",
+        amount: -500,
+        description: "To Savings",
+        category: "Transfer",
+        date: "2026-11-16T10:00:00.000Z",
+        type: "debit",
+        rawType: "TRANSFER",
+      },
+      {
+        id: "tx_nov_xfer_in",
+        accountId: "acc_sav",
+        connectionId: "conn_bnz",
+        amount: 500,
+        description: "From Everyday",
+        category: "Transfer",
+        date: "2026-11-16T10:01:00.000Z",
+        type: "credit",
+        rawType: "TRANSFER",
+      },
+      {
+        id: "tx_dec_spend",
+        accountId: "acc_chk",
+        connectionId: "conn_bnz",
+        amount: -400,
+        description: "NEW WORLD",
+        category: "Groceries",
+        date: "2026-12-05T10:00:00.000Z",
+        type: "debit",
+      },
+    ]
+
+    const trends = buildTrendsOverview(txs, accounts, "ALL")
+
+    expect(trends.currentNetWorth).toBe(7000)
+    expect(trends.currentSavings).toBe(5000)
+    expect(trends.totalIncome).toBe(3000)
+    expect(trends.totalSpending).toBe(1400)
+    expect(trends.netGainTotal).toBe(1600)
+    expect(trends.savingsRatePct).toBeCloseTo((1600 / 3000) * 100, 5)
+
+    expect(trends.netGainSeries[0].points).toEqual([
+      { x: 0, label: "Nov '26", value: 2000 },
+      { x: 1, label: "Dec '26", value: -400 },
+    ])
+    expect(trends.netWorthSeries[0].points).toEqual([
+      { x: 0, label: "Nov '26", value: 7400 },
+      { x: 1, label: "Dec '26", value: 7000 },
+    ])
+    expect(trends.savingsSeries[0].points).toEqual([
+      { x: 0, label: "Nov '26", value: 5000 },
+      { x: 1, label: "Dec '26", value: 5000 },
+    ])
+  })
+
+  it("uses daily buckets for 1M, weekly buckets for 3M, and returns 0% savings rate when income is zero", () => {
+    const txs: Transaction[] = [
+      {
+        id: "tx_d1",
+        accountId: "acc_chk",
+        amount: -50,
+        description: "CAFE",
+        category: "Dining",
+        date: "2026-12-01T10:00:00.000Z",
+        type: "debit",
+      },
+      {
+        id: "tx_d2",
+        accountId: "acc_chk",
+        amount: -30,
+        description: "BUS",
+        category: "Transport",
+        date: "2026-12-08T10:00:00.000Z",
+        type: "debit",
+      },
+    ]
+
+    const daily = buildTrendsOverview(txs, accounts, "1M")
+    expect(daily.netGainSeries[0].points.map((p) => p.label)).toEqual(["1 Dec", "8 Dec"])
+    expect(daily.savingsRatePct).toBe(0)
+
+    const weekly = buildTrendsOverview(txs, accounts, "3M")
+    expect(weekly.netGainSeries[0].points.map((p) => p.label)).toEqual(["30 Nov", "7 Dec"])
   })
 })
