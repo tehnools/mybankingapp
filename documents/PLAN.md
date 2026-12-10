@@ -164,3 +164,26 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 - **Achievements & Milestones:** Unlock badges, streaks, and milestone celebrations as savings targets and financial milestones are reached.
 - **Encrypted SQLite Backup to Google Drive (Free, $0 API fees):**
   - Snapshot `nz_money_manager.db` safely (`VACUUM INTO`), encrypt on-device with **AES-256-GCM** (via `expo-crypto`) using a user-chosen backup passphrase/recovery key so it can be restored on a new phone, and upload to Google Drive's hidden `appDataFolder` (`drive.appdata` non-sensitive scope — no CASA audit).
+
+---
+
+## MVP 4 (Future / Brainstorming): CI/CD, iOS & Android Deployment & OTA Updates
+
+**Goal:** Automate PR quality gates, iOS & Android builds/releases, and safe Over-the-Air (OTA) JS updates using Expo Fingerprint.
+
+- **PR CI/CD Quality Gates (GitHub Actions):**
+  - Run `tsc --noEmit`, unit/integration tests, and **Storybook / UI snapshot checks** on every PR to catch major UI regressions and **warn when existing components or snapshots are removed**.
+- **iOS & Android Deployment (EAS Build & Submit):**
+  - Automated `preview`, `staging`, and `production` builds for iOS (TestFlight / App Store) and Android (APK / Play Store).
+- **Over-the-Air (OTA) Updates with Expo Fingerprint (`expo-updates` + `@expo/fingerprint`):**
+  - Use `runtimeVersion: { policy: "fingerprint" }` so JS-only changes ship instantly via `eas update` while native binary changes automatically trigger a fresh native build instead of crashing mismatched clients.
+
+---
+
+## Stretch Goals (Post-MVP)
+
+- **Component Storybook & PR Snapshot Regression Guard:**
+  - Add Storybook stories for every UI component (`components/`).
+  - Generate and diff component snapshots in the PR CI/CD workflow to highlight major UI changes and warn reviewers if a component or story is removed.
+- **Integration Testing:**
+  - End-to-end / integration tests covering SQLite migrations, Akahu sync pipelines (with mocked SDK responses), PIN/biometric lock flows, and Home chart interactions.
