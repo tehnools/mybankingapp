@@ -2,8 +2,8 @@ import React, { useState } from "react"
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native"
 import { Text } from "../app-text"
 import { LineChart } from "./line-chart"
-import { useAkahuTrendsOverview, useBackgroundTransactionsSync } from "../../hooks/use-akahu-data"
-import { formatCurrencyNzd } from "../../lib/chart"
+import { ALL_TIME_SYNC_START_ISO, useAkahuTrendsOverview, useBackgroundTransactionsSync } from "../../hooks/use-akahu-data"
+import { formatCurrencyNzd, getDashboardDateRangeStartIso } from "../../lib/chart"
 import { useDashboardStore } from "../../lib/store"
 import { useAppTheme } from "../../lib/theme"
 import type { DashboardDateRange, LineChartPoint, LineChartSeries, TrendsMetricMode } from "../../types"
@@ -31,8 +31,12 @@ export const TrendsCard = (): React.JSX.Element => {
     setSelectedTrendsMetric,
   } = useDashboardStore()
 
+  const syncStartDate =
+    selectedTrendsDateRange === "ALL"
+      ? ALL_TIME_SYNC_START_ISO
+      : getDashboardDateRangeStartIso(selectedTrendsDateRange)
   const { data: trends, isLoading } = useAkahuTrendsOverview(selectedTrendsDateRange)
-  const backgroundSync = useBackgroundTransactionsSync()
+  const backgroundSync = useBackgroundTransactionsSync({ startDate: syncStartDate })
   const [scrubbedPoint, setScrubbedPoint] = useState<LineChartPoint | null>(null)
 
   const rawSeries: LineChartSeries[] =
