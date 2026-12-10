@@ -5,6 +5,40 @@ export type DashboardDateRange = z.infer<typeof DashboardDateRangeSchema>
 
 export type HomeChartMode = "accounts" | "spending"
 
+export const SPENDING_CATEGORIES = [
+  "Rent & Housing",
+  "Bills & Utilities",
+  "Groceries",
+  "Dining & Takeaway",
+  "Transport",
+  "Shopping",
+  "Subscriptions & Entertainment",
+  "Health & Personal Care",
+  "Travel",
+  "Education & Childcare",
+  "Fees, Tax & Financial",
+  "Other",
+] as const
+
+export type SpendingCategory = (typeof SPENDING_CATEGORIES)[number]
+
+export interface GroupedSpendingPayee {
+  key: string
+  displayName: string
+  totalAmount: number
+  transactionCount: number
+  latestDate: string
+  resolvedCategory: SpendingCategory
+  accountNames: string[]
+}
+
+export interface SpendingOverview {
+  slices: DonutChartSlice[]
+  legendItems: ChartLegendItem[]
+  totalSpending: number
+  payeesBySliceId: Record<string, GroupedSpendingPayee[]>
+}
+
 export interface DonutChartSlice {
   id: string
   label: string
@@ -38,6 +72,7 @@ export interface ChartLegendProps {
   items: ChartLegendItem[]
   selectedId?: string | null
   onSelectItem?: (id: string | null) => void
+  renderExpandedContent?: (item: ChartLegendItem) => React.ReactNode
   emptyMessage?: string
 }
 

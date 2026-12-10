@@ -43,21 +43,22 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 
 ---
 
-## Phase 4: Home Dashboard — Accounts & Purchase Type Pie Graphs — Next
+## Phase 4: Home Dashboard — Accounts & Purchase Type Pie Graphs ✅ (Complete)
 
 **Goal:** Build the **Home** tab (`app/index.tsx`) with interactive 2D donut/pie charts and a date-range filter powered by local SQLite data across all connected accounts, using a **swappable chart abstraction** (`components/charts/` + `types/charts.ts`) backed by **`victory-native` (XL) + `react-native-skia`** for GPU-accelerated rendering on large datasets (while keeping screens decoupled from the charting library).
 
 1. **Swappable Chart Layer (`types/charts.ts`, `components/charts/`)**:
-   - Define library-agnostic chart data & prop interfaces (`DonutChartSlice`, `DonutChartProps`, `LineChartSeries`, `ChartLegendItem`).
-   - Wrap `victory-native` (`PolarChart` + `Pie.Chart` on Skia) inside `components/charts/donut-chart.tsx` and `components/charts/chart-legend.tsx` so screens never import charting-library primitives directly.
-2. **Accounts Breakdown Pie Graph**:
-   - Displays each connected bank account's share of total funds.
-   - Includes a **color-coded list of bank accounts as a legend** (using each bank's eyedropped brand color / distinct shade + account name + NZD balance).
-3. **Purchase Type / Category Spending Pie Graph**:
-   - Defaults to showing **all-time spending since the earliest possible transaction** across all connected accounts, aggregated directly in SQLite via `useAkahuCategorySpending` so large multi-year datasets stay instant.
-   - Groups uncategorized or unsure purchase types under **"Other"** so the chart stays clean and readable.
+   - [x] Define library-agnostic chart data & prop interfaces (`DonutChartSlice`, `DonutChartProps`, `LineChartSeries`, `ChartLegendItem`).
+   - [x] Wrap `victory-native` (`PolarChart` + `Pie.Chart` on Skia) inside `components/charts/donut-chart.tsx` and `components/charts/chart-legend.tsx` so screens never import charting-library primitives directly.
+2. **Accounts Breakdown Pie Graph (`components/charts/accounts-breakdown-card.tsx`)**:
+   - [x] Displays each connected bank account's share of total funds.
+   - [x] Includes a **color-coded list of bank accounts as a legend** (using each bank's eyedropped brand color / distinct shade + account name + NZD balance).
+3. **Purchase Type / Category Spending Pie Graph (`components/charts/spending-breakdown-card.tsx`)**:
+   - [x] Defaults to showing **all-time spending since the earliest possible transaction** across all connected accounts, aggregated directly in SQLite via `useAkahuCategorySpending`.
+   - [x] Groups uncategorized or unsure purchase types under **"Other"** (`#78716C`).
+   - [x] Expands a dropdown of individual transaction entries under each category when clicked, and collapses back in when **"All"** is selected.
 4. **Date Range Selector**:
-   - Defaults to **All Time (since earliest synced transaction)** with quick period filters (`All`, `1Y`, `6M`, `3M`, `1M`), and supports triggering `useBackfillHistoricalTransactions` to pull even older history from Akahu.
+   - [x] Defaults to **All Time (since earliest synced transaction)** with quick period filters (`All`, `1Y`, `6M`, `3M`, `1M`).
 5. **Resilience & Zod Hardening Improvements**:
    - [x] Guard `formatCurrencyNzd` against non-finite values (`NaN` / `Infinity` → `"$0.00"`).
    - [x] Add `CategorySpendingSummaryDbRowTransformSchema` in `types/store.ts` for `getCategorySpendingSummaryFromDb`.
@@ -71,14 +72,67 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 
 ---
 
-## MVP 2 (Future / Brainstorming): Savings Goals & Spreadsheet / CSV Exports
+## Phase 6: Global Error Handling & Actionable Toast System
 
-**Goal:** Add an entry point on the **Home** tab (`app/index.tsx`) for Savings Goals, plus free CSV & cloud spreadsheet export/sync options (exact design TBD).
+**Goal:** Provide consistent, non-blocking error and status feedback across the app via a top-right toast overlay, replacing silent failures and intrusive native alerts.
 
+- **Top-Right Toast UI (`components/toast/` + Zustand toast store):**
+  - Pops out from the **top-right** (respecting top safe-area insets).
+  - **`X` dismiss button on the left side** of the toast.
+  - **Swipe left or right to dismiss** (using `react-native-gesture-handler` + `react-native-reanimated`).
+  - **Actionable press support (future-ready):** Optional `onPress` handler and action label on each toast (e.g., retry failed sync, jump to Settings, or re-authorise Akahu).
+- **App-Wide Error Wiring:**
+  - Hook into Akahu API errors (including `401` token expiry / bank re-consent), background sync failures, and SQLite/storage errors, plus a root React Error Boundary.
+
+---
+
+## Phase 7: Error Reporting (Honeybadger)
+
+**Goal:** Capture crashes, unhandled promise rejections, and unexpected runtime errors in production via **Honeybadger** while strictly preserving on-device financial privacy and avoiding noise from transient network dropoffs.
+
+- **Honeybadger Integration:**
+  - Wire Honeybadger into the root React Error Boundary, global JS error handler, and TanStack Query global error callbacks (`QueryCache` / `MutationCache`).
+- **Transient Network & Offline Error Filtering (`beforeNotify`):**
+  - Drop/ignore expected network-dropoff errors (`Network request failed`, `ERR_NETWORK`, `ECONNABORTED`, `ETIMEDOUT`, device offline states, and transient `502`/`503`/`504` gateway blips) so Honeybadger is not spammed when a user loses signal — surface those to the user via the Phase 6 toast instead.
+- **Strict PII Scrubbing (`beforeNotify`):**
+  - Strip/redact Akahu tokens (`app_token_...`, `user_token_...`), NZ bank account numbers, transaction descriptions, payee names, balances, and user profile fields before any error payload is transmitted.
+
+---
+
+## Phase 8: Pending Transactions
+
+**Goal:** Fetch and display pending transactions (`akahuClient.getPendingTransactions()` / `GET /v1/transactions/pending`) so users can see unsettled card holds and recent purchases before they clear.
+
+- **Pending Transactions Sync & UI:**
+  - Wire `useAkahuPendingTransactions` in `hooks/use-akahu-data.ts` via TanStack Query.
+  - Render a visually distinct **Pending** section (with a `Pending` badge and muted styling) above settled transactions inside `<AccountDetailView>` in `app/accounts.tsx`.
+
+---
+
+## MVP 2 (Future / Brainstorming): Migrations, Savings Goals, Search, Net Worth Toggles & CSV
+
+**Goal:** Establish versioned SQLite schema migrations first, then add Savings Goals, global cross-account search, Assets vs. Debt / KiwiSaver toggles, and free CSV & cloud spreadsheet import/export options (exact design TBD).
+
+- **Prerequisite — SQLite Schema Migrations (`PRAGMA user_version`):**
+  - Implement versioned, forward-only SQLite migrations in `lib/db.ts` **before** adding any new MVP 2 tables or columns (Savings Goals, FTS5 search index, manual CSV accounts, custom category rules) so existing users' local databases upgrade cleanly without data loss.
 - **Savings Goals:**
   - Cadence options: **Weekly**, **Fortnightly**, **Monthly (default)**, and **Yearly**.
   - Scope: Aggregates **all connected accounts** (no per-account selection).
   - Home Page Entry Point: Card/tile on the Home dashboard routing into the savings goals screen.
+- **Assets vs. Debt & KiwiSaver Toggle:**
+  - Separate **Assets vs. Debt** (credit cards, loans/mortgages) in Accounts and Net Worth views.
+  - Add a toggle to include or exclude **KiwiSaver** so users can view liquid net worth alongside total net worth.
+- **Global Transaction Search (Cross-Account):**
+  - Unified search across all connected and manually imported accounts by merchant/payee, description, category, amount, or date range (backed by SQLite FTS5 `trigram` indexing for instant multi-year lookups).
+- **User-Defined Categories & Privacy-Safe Merchant Pattern Submissions:**
+  - Allow users to assign custom or existing categories to any payee/organisation locally in SQLite (persisted by normalized payee name and/or `meta.otherAccount`).
+  - **PII Guardrails for Crowdsourcing Future Fuzzy-Match Rules:**
+    - **Explicit Opt-In & Preview Only:** Never auto-report user rules or unmatched `"Other"` transactions in the background. Only send a suggestion when the user explicitly taps **"Suggest merchant for future matching"**, displaying the exact sanitized payload before submission.
+    - **Transfer & Personal-Payee Blocklist:** Block submissions originating from `TRANSFER` / `STANDING ORDER` / `DEBIT` entries with `meta.otherAccount` or personal particulars/references (to prevent leaking names of landlords, flatmates, or family).
+    - **Strict Sanitization & Minimal Payload:** Strip bank prefixes, card suffixes, amounts/`CURRENCY<amount>`, dates, and `6+` digit numbers, and transmit **only** `{ normalizedPattern, targetCategory }` (via a privacy-safe counter/event such as PostHog/Aptabase/Cloudflare Worker) with zero user IDs, account IDs, balances, or timestamps.
+- **Manual CSV Import & Term Deposit / External Wallet Transfer Exclusion:**
+  - Support importing manual CSV statements/accounts for accounts not exposed by Akahu (such as **Term Deposits**, **Wise**, and **Revolut**).
+  - Exclude transfers into Term Deposits and external finance/multi-currency apps (Wise, Revolut) from Spending Breakdown so funding those accounts isn't double-counted as spending when their CSVs are imported.
 - **CSV & Cloud Spreadsheet Export / Sync:**
   - **Local CSV Export / Share:** 100% offline and free via `expo-file-system` + `expo-sharing`.
   - **Google Sheets (Free, $0 API fees):** Upload/update a Google Sheet created by the app using the non-sensitive `drive.file` scope (avoids paid CASA security audits) via `@react-native-google-signin/google-signin` or `expo-auth-session`.
@@ -86,10 +140,12 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 
 ---
 
-## MVP 3 (Future / Brainstorming): Gamification & Encrypted Google Drive DB Backup
+## MVP 3 (Future / Brainstorming): Category Budgets, Gamification & Encrypted Google Drive DB Backup
 
-**Goal:** Layer gamification on top of savings goals and add encrypted, cross-device database backup to Google Drive (exact design TBD).
+**Goal:** Add monthly spending limits per category, layer gamification on top of savings goals, and add encrypted, cross-device database backup to Google Drive (exact design TBD).
 
+- **Monthly Limits per Category:**
+  - Configure soft monthly spending budgets/limits per category (e.g., Dining, Groceries, Shopping) with progress bars and over-limit indicators.
 - **Achievements & Milestones:** Unlock badges, streaks, and milestone celebrations as savings targets and financial milestones are reached.
 - **Encrypted SQLite Backup to Google Drive (Free, $0 API fees):**
   - Snapshot `nz_money_manager.db` safely (`VACUUM INTO`), encrypt on-device with **AES-256-GCM** (via `expo-crypto`) using a user-chosen backup passphrase/recovery key so it can be restored on a new phone, and upload to Google Drive's hidden `appDataFolder` (`drive.appdata` non-sensitive scope — no CASA audit).
