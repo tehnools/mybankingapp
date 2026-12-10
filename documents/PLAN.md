@@ -88,10 +88,12 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 
 ## Phase 7: Error Reporting (Honeybadger)
 
-**Goal:** Capture crashes, unhandled promise rejections, and unexpected runtime errors in production via **Honeybadger** while strictly preserving on-device financial privacy.
+**Goal:** Capture crashes, unhandled promise rejections, and unexpected runtime errors in production via **Honeybadger** while strictly preserving on-device financial privacy and avoiding noise from transient network dropoffs.
 
 - **Honeybadger Integration:**
   - Wire Honeybadger into the root React Error Boundary, global JS error handler, and TanStack Query global error callbacks (`QueryCache` / `MutationCache`).
+- **Transient Network & Offline Error Filtering (`beforeNotify`):**
+  - Drop/ignore expected network-dropoff errors (`Network request failed`, `ERR_NETWORK`, `ECONNABORTED`, `ETIMEDOUT`, device offline states, and transient `502`/`503`/`504` gateway blips) so Honeybadger is not spammed when a user loses signal — surface those to the user via the Phase 6 toast instead.
 - **Strict PII Scrubbing (`beforeNotify`):**
   - Strip/redact Akahu tokens (`app_token_...`, `user_token_...`), NZ bank account numbers, transaction descriptions, payee names, balances, and user profile fields before any error payload is transmitted.
 
