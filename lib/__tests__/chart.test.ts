@@ -4,6 +4,7 @@ import {
   buildCategorySpendingDonutSlices,
   buildCategorySpendingFromTransactions,
   buildLegendItemsFromSlices,
+  buildSpendingOverview,
   DEFAULT_CHART_PALETTE,
   filterGroupedPayeesByKeyword,
   filterTransactionsForSpendingSlice,
@@ -1114,5 +1115,81 @@ describe("filterGroupedPayeesByKeyword & paginateItems: filters payees by keywor
       totalPages: 3,
       totalItems: 5,
     })
+  })
+})
+
+describe("buildSpendingOverview: pre-computes slices, legend items, totals, and grouped payees per slice in a single pass", () => {
+  it("excludes internal transfers and populates slices, legendItems, totalSpending, and payeesBySliceId", () => {
+    const accounts: BankAccount[] = [
+      {
+        id: "acc_chk",
+        connectionId: "conn_bnz",
+        name: "Everyday",
+        bank: "BNZ",
+        accountNumber: "02-0001-0000001-00",
+        balance: 1000,
+        type: "checking",
+      },
+      {
+        id: "acc_sav",
+        connectionId: "conn_bnz",
+        name: "Savings",
+        bank: "BNZ",
+        accountNumber: "02-0001-0000002-00",
+        balance: 5000,
+        type: "savings",
+      },
+    ]
+
+    const txs: Transaction[] = [
+      {
+        id: "tx_1",
+        accountId: "acc_chk",
+        connectionId: "conn_bnz",
+        amount: -80,
+        description: "WOOLWORTHS 1234",
+        category: "Supermarkets and grocery stores",
+        date: "2026-12-01T10:00:00.000Z",
+        type: "debit",
+      },
+      {
+        id: "tx_2",
+        accountId: "acc_chk",
+        connectionId: "conn_bnz",
+        amount: -20,
+        description: "EFTPOS WOOLWORTHS 5678",
+        category: "Supermarkets and grocery stores",
+        date: "2026-12-03T10:00:00.000Z",
+        type: "debit",
+      },
+      {
+        id: "tx_3",
+        accountId: "acc_chk",
+        connectionId: "conn_bnz",
+        amount: -500,
+        description: "Internal Transfer",
+        category: "Transfer",
+        date: "2026-12-02T10:00:00.000Z",
+        type: "debit",
+        rawType: "TRANSFER",
+      },
+    ]
+
+    const overview = buildSpendingOverview(txs, accounts)
+    expect(overview.totalSpending).toBe(100)
+    expect(overview.slices).toHaveLength(1)
+    expect(overview.slices[0].id).toBe("Groceries")
+    expect(overview.legendItems).toHaveLength(1)
+    expect(overview.payeesBySliceId.Groceries).toEqual([
+      {
+        key: "name:woolworths",
+        displayName: "Woolworths",
+        totalAmount: 100,
+        transactionCount: 2,
+        latestDate: "2026-12-03T10:00:00.000Z",
+        resolvedCategory: "Groceries",
+        accountNames: ["Everyday"],
+      },
+    ])
   })
 })

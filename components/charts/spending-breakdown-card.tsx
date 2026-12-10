@@ -4,23 +4,11 @@ import { Text } from "../app-text"
 import { DonutChart } from "./donut-chart"
 import { ChartLegend } from "./chart-legend"
 import { SpendingCategoryPanel } from "./spending-category-panel"
-import {
-  useAkahuAccounts,
-  useAkahuTransactions,
-  useBackgroundTransactionsSync,
-} from "../../hooks/use-akahu-data"
-import {
-  buildCategorySpendingDonutSlices,
-  buildCategorySpendingFromTransactions,
-  buildLegendItemsFromSlices,
-  filterTransactionsForSpendingSlice,
-  formatCurrencyNzd,
-  getDashboardDateRangeStartIso,
-  groupSpendingTransactionsByPayee,
-} from "../../lib/chart"
+import { useAkahuSpendingOverview, useBackgroundTransactionsSync } from "../../hooks/use-akahu-data"
+import { formatCurrencyNzd, getDashboardDateRangeStartIso } from "../../lib/chart"
 import { useDashboardStore } from "../../lib/store"
 import { useAppTheme } from "../../lib/theme"
-import type { BankAccount, DashboardDateRange, DonutChartSlice } from "../../types"
+import type { DashboardDateRange, DonutChartSlice } from "../../types"
 
 const DATE_RANGE_OPTIONS: ReadonlyArray<{ value: DashboardDateRange; label: string }> = [
   { value: "1M", label: "1M" },
@@ -32,28 +20,20 @@ const DATE_RANGE_OPTIONS: ReadonlyArray<{ value: DashboardDateRange; label: stri
 
 export const SpendingBreakdownCard = (): React.JSX.Element => {
   const { colors } = useAppTheme()
-  const selectedDateRange = useDashboardStore((s) => s.selectedDateRange)
-  const setSelectedDateRange = useDashboardStore((s) => s.setSelectedDateRange)
-  const selectedSpendingSliceId = useDashboardStore((s) => s.selectedSpendingSliceId)
-  const setSelectedSpendingSliceId = useDashboardStore((s) => s.setSelectedSpendingSliceId)
+  const {
+    selectedDateRange,
+    setSelectedDateRange,
+    selectedSpendingSliceId,
+    setSelectedSpendingSliceId,
+  } = useDashboardStore()
 
   const startDate = getDashboardDateRangeStartIso(selectedDateRange)
-  const { data: transactions, isLoading: isLoadingTransactions } = useAkahuTransactions({ startDate })
-  const { data: accounts } = useAkahuAccounts()
+  const { data: overview, isLoading: isLoadingTransactions } = useAkahuSpendingOverview(startDate)
   const backgroundSync = useBackgroundTransactionsSync()
 
-  const accountList = accounts || []
-  const transactionList = transactions || []
-  const accountNameById = new Map<string, string>(
-    accountList.map((acc: BankAccount): [string, string] => [acc.id, acc.name]),
-  )
-
-  const categorySummaries = buildCategorySpendingFromTransactions(transactionList, accountList)
-  const spendingSlices = buildCategorySpendingDonutSlices(categorySummaries)
-  const spendingLegendItems = buildLegendItemsFromSlices(spendingSlices)
-  const primaryCategoryIds = spendingSlices.map((slice: DonutChartSlice): string => slice.id)
-
-  const totalSpending = spendingSlices.reduce((sum: number, slice: DonutChartSlice): number => sum + slice.value, 0)
+  const spendingSlices = overview?.slices ?? []
+  const spendingLegendItems = overview?.legendItems ?? []
+  const totalSpending = overview?.totalSpending ?? 0
 
   const selectedSlice =
     spendingSlices.find((slice: DonutChartSlice): boolean => slice.id === selectedSpendingSliceId) || null
@@ -61,17 +41,7 @@ export const SpendingBreakdownCard = (): React.JSX.Element => {
   const chartCenterTitle = selectedSlice ? selectedSlice.label : "Total Spending"
   const chartCenterValue = selectedSlice ? selectedSlice.formattedValue : formatCurrencyNzd(totalSpending)
 
-  const selectedGroupedPayees = selectedSlice
-    ? groupSpendingTransactionsByPayee(
-        filterTransactionsForSpendingSlice(
-          transactionList,
-          selectedSlice.id,
-          primaryCategoryIds,
-          accountList,
-        ),
-        accountNameById,
-      )
-    : []
+  const selectedGroupedPayees = selectedSlice ? (overview?.payeesBySliceId[selectedSlice.id] ?? []) : []
 
   return (
     <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>

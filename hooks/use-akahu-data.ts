@@ -1,3 +1,4 @@
+import { useCallback } from "react"
 import * as Clipboard from "expo-clipboard"
 import {
   useQuery,
@@ -14,6 +15,7 @@ import {
 import { akahuClient } from "../lib/akahu-client"
 import { AkahuAuth } from "../lib/akahu-auth"
 import { syncConnectionBranding } from "../lib/bank-branding"
+import { buildSpendingOverview } from "../lib/chart"
 import {
   clearAccountsDb,
   clearConnectionBrandColors,
@@ -47,6 +49,7 @@ import {
   type BankAccount,
   type BankConnection,
   type CategorySpendingSummary,
+  type SpendingOverview,
   type Transaction,
   type TransactionFilterOptions,
   type TransactionPage,
@@ -744,6 +747,27 @@ export const useAkahuTransactions = (filters: TransactionFilterOptions = {}): Us
 
 export const useAkahuAccountTransactions = (accountId?: string): UseQueryResult<Transaction[], Error> =>
   useAkahuTransactions({ accountId })
+
+export const useAkahuSpendingOverview = (startDate?: string): UseQueryResult<SpendingOverview, Error> => {
+  const { data: storedSettings } = useAkahuStoredSettings()
+  const { data: connection } = useAkahuConnection()
+  const { data: accounts } = useAkahuAccounts()
+  const hasSession = storedSettings.hasStoredTokens || connection.connected
+
+  const selectOverview = useCallback(
+    (transactions: Transaction[]): SpendingOverview => buildSpendingOverview(transactions, accounts || []),
+    [accounts],
+  )
+
+  return useQuery<Transaction[], Error, SpendingOverview>({
+    queryKey: ["akahu", "transactions", undefined, startDate, undefined],
+    queryFn: async (): Promise<Transaction[]> => {
+      return await getCachedTransactionsFromDb({ startDate })
+    },
+    select: selectOverview,
+    enabled: hasSession,
+  })
+}
 
 export const useAkahuCategorySpending = (
   filters: TransactionFilterOptions = {},

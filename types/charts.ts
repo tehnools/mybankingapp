@@ -32,6 +32,13 @@ export interface GroupedSpendingPayee {
   accountNames: string[]
 }
 
+export interface SpendingOverview {
+  slices: DonutChartSlice[]
+  legendItems: ChartLegendItem[]
+  totalSpending: number
+  payeesBySliceId: Record<string, GroupedSpendingPayee[]>
+}
+
 export interface DonutChartSlice {
   id: string
   label: string

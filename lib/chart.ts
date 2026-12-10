@@ -10,6 +10,7 @@ import {
   type DonutChartSlice,
   type GroupedSpendingPayee,
   type SpendingCategory,
+  type SpendingOverview,
   type Transaction,
 } from "../types"
 
@@ -1091,4 +1092,72 @@ export const filterTransactionsForSpendingSlice = (
   }
 
   return debitTransactions.filter((tx: Transaction): boolean => resolveSpendingCategory(tx) === sliceId)
+}
+
+export const buildSpendingOverview = (
+  transactions: Transaction[],
+  ownAccounts: BankAccount[] = [],
+): SpendingOverview => {
+  const accountNameById = new Map<string, string>(
+    ownAccounts.map((acc: BankAccount): [string, string] => [acc.id, acc.name]),
+  )
+  const transferIndex = buildInternalTransferIndex(transactions, ownAccounts)
+  const categoryTotals = new Map<SpendingCategory, CategorySpendingSummary>()
+  const transactionsByCategory = new Map<SpendingCategory, Transaction[]>()
+
+  for (const tx of transactions) {
+    if (tx.amount >= 0) continue
+    if (isSameBankOrInternalTransferWithIndex(tx, transferIndex)) continue
+
+    const category = resolveSpendingCategory(tx)
+    const absAmount = Math.abs(tx.amount)
+
+    const existingSummary = categoryTotals.get(category)
+    if (existingSummary) {
+      existingSummary.totalAmount += absAmount
+      existingSummary.transactionCount += 1
+    } else {
+      categoryTotals.set(category, {
+        category,
+        categoryGroup: category,
+        totalAmount: absAmount,
+        transactionCount: 1,
+      })
+    }
+
+    const bucket = transactionsByCategory.get(category)
+    if (bucket) {
+      bucket.push(tx)
+    } else {
+      transactionsByCategory.set(category, [tx])
+    }
+  }
+
+  const summaries = Array.from(categoryTotals.values()).sort((a, b): number => b.totalAmount - a.totalAmount)
+  const slices = buildCategorySpendingDonutSlices(summaries)
+  const legendItems = buildLegendItemsFromSlices(slices)
+  const totalSpending = slices.reduce((sum: number, slice: DonutChartSlice): number => sum + slice.value, 0)
+
+  const primaryIds = new Set<string>(slices.map((slice: DonutChartSlice): string => slice.id).filter((id: string) => id !== "Other"))
+  const payeesBySliceId: Record<string, GroupedSpendingPayee[]> = {}
+  const otherTransactions: Transaction[] = []
+
+  for (const [category, txs] of transactionsByCategory.entries()) {
+    if (category !== "Other" && primaryIds.has(category)) {
+      payeesBySliceId[category] = groupSpendingTransactionsByPayee(txs, accountNameById)
+    } else {
+      otherTransactions.push(...txs)
+    }
+  }
+
+  if (otherTransactions.length > 0) {
+    payeesBySliceId.Other = groupSpendingTransactionsByPayee(otherTransactions, accountNameById)
+  }
+
+  return {
+    slices,
+    legendItems,
+    totalSpending,
+    payeesBySliceId,
+  }
 }
