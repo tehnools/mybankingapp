@@ -33,9 +33,9 @@ The color system is anchored by **`#E06D53` (Terracotta Coral)** as the primary 
 ### Financial & Semantic States
 | Token | Light Mode | Dark Mode | Usage |
 | :--- | :--- | :--- | :--- |
-| `positive` | `#15803D` | `#34D399` | Positive account balances, income/credit amounts, "Akahu Connected" status |
+| `positive` | `#2E7D5B` | `#34D399` | Positive account balances, income/credit amounts, non-negative trend values, "Akahu Connected" status |
 | `positiveSoft` | `#ECFDF5` | `#064E3B` | Connected status card fill, success banners |
-| `negative` | `#DC2626` | `#F87171` | Overdrawn/negative balances, debit amounts, destructive actions (`Wipe`), error text |
+| `negative` | `#C94A4A` | `#F87171` | Overdrawn/negative balances, debit amounts, negative trend values, destructive actions (`Wipe`), error text |
 | `negativeSoft` | `#FEF2F2` | `#7F1D1D` | Error banners, warning modal icon badge |
 | `notification` | `TERRACOTTA_CORAL` (`#E06D53`) | `TERRACOTTA_CORAL` (`#E06D53`) | Badge counters and system alerts |
 
@@ -124,3 +124,14 @@ All UI and data visualizations must remain usable for people with visual, color-
 5. **Dynamic Type & Reduced Motion:**
    - Avoid clipping text inside fixed-height boxes when OS font size is scaled up (`allowFontScaling` remains enabled by default).
    - Keep chart and modal animations subtle and functional without blocking interaction.
+
+---
+
+## 7. Positive / Negative Value & Line Chart Direction Rules
+
+1. **Line Chart & Area Gradient:**
+   - Keep the line, scrub dot, and vertical downward-fading area gradient (`top` → `bottom`) in **`colors.primary`** (`TERRACOTTA_CORAL` `#E06D53`), regardless of whether the trend is positive or negative.
+   - Use a vertical-only dotted scrub indicator (`colors.text`, `[4, 4]` dash) when pressing/dragging along the chart (no horizontal axis crosshair line).
+2. **Positive vs. Negative Numeric Readouts:**
+   - Dynamic trend readouts (e.g., top-right metric values, scrubbed point values, Income/Spending KPIs, Net Gain) must color values `>= 0` with **`colors.positive`** (`#2E7D5B` Light — 5.00:1 AA, `#34D399` Dark — 8.74:1 AA) and values `< 0` with **`colors.negative`** (`#C94A4A` Light — 4.60:1 AA, `#F87171` Dark — 6.08:1 AA).
+   - Always pair color with explicit signed NZD formatting (`formatCurrencyNzd`).
