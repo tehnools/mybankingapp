@@ -1,11 +1,15 @@
-import React from "react"
+import React, { useState } from "react"
 import { View, StyleSheet } from "react-native"
 import { Area, CartesianChart, Line, useChartPressState } from "victory-native"
 import { Circle, DashPathEffect, LinearGradient, Line as SkiaLine, vec } from "react-native-skia"
-import {
+import Animated, {
+  Easing,
+  FadeIn,
   runOnJS,
   useAnimatedReaction,
   useDerivedValue,
+  useSharedValue,
+  withTiming,
   type SharedValue,
 } from "react-native-reanimated"
 import { Text } from "../app-text"
@@ -63,10 +67,25 @@ const LineChartCanvas = ({
   onScrubPoint,
 }: LineChartCanvasProps): React.JSX.Element => {
   const { colors } = useAppTheme()
+  const [hasEntered, setHasEntered] = useState<boolean>(false)
+  const revealProgress = useSharedValue(0)
   const { state, isActive } = useChartPressState({
     x: 0,
     y: { value: 0 },
   })
+
+  const startEnterAnimation = (): void => {
+    if (hasEntered) return
+    setHasEntered(true)
+    revealProgress.value = withTiming(1, {
+      duration: 650,
+      easing: Easing.out(Easing.cubic),
+    })
+  }
+
+  const chartData = hasEntered
+    ? points
+    : points.map((p: LineChartPoint): LineChartPoint => ({ ...p, value: 0 }))
   const yDomain: [number, number] = [Math.min(0, minVal), Math.max(0, maxVal)]
 
   const notifyScrub = (active: boolean, idx: number): void => {
@@ -93,9 +112,13 @@ const LineChartCanvas = ({
   )
 
   return (
-    <View style={[styles.canvasBox, { height }]}>
+    <Animated.View
+      entering={FadeIn.duration(380)}
+      style={[styles.canvasBox, { height }]}
+      onLayout={startEnterAnimation}
+    >
       <CartesianChart
-        data={points}
+        data={chartData}
         xKey="x"
         yKeys={CHART_Y_KEYS}
         domain={{ y: yDomain }}
@@ -114,6 +137,7 @@ const LineChartCanvas = ({
               points={chartPoints.value}
               y0={chartBounds.bottom}
               curveType="monotoneX"
+              animate={{ type: "timing", duration: 600 }}
             >
               <LinearGradient
                 start={vec(0, chartBounds.top)}
@@ -126,6 +150,8 @@ const LineChartCanvas = ({
               color={color}
               strokeWidth={2.5}
               curveType="monotoneX"
+              end={revealProgress}
+              animate={{ type: "timing", duration: 600 }}
             />
             {isActive && (
               <ScrubCrosshair
@@ -140,7 +166,7 @@ const LineChartCanvas = ({
           </>
         )}
       </CartesianChart>
-    </View>
+    </Animated.View>
   )
 }
 
