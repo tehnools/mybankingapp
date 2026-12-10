@@ -70,6 +70,21 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 
 **Goal:** Add a swappable Skia `<LineChart>` wrapper (`CartesianChart` + `Line` via `victory-native` XL) in `components/charts/` calculating and visualizing **overall savings across all accounts**, **Net Gain** (income minus spending per period), and **Net Worth / Net Balance** trends over large multi-year datasets using SQLite aggregation and smooth UI-thread scrubbing.
 
+1. **Calculation Engine (`types/charts.ts`, `lib/chart.ts`, `hooks/use-akahu-data.ts`)**:
+   - **Auto Time Bucketing:** `1M` → Daily buckets, `3M` / `6M` → Weekly buckets, `1Y` / `All` → Monthly buckets.
+   - **Transfer-Safe Metrics:** Reuse `buildInternalTransferIndex` so internal, same-bank, Term Deposit, Wise, and Revolut transfers are excluded on **both** credit and debit sides:
+     - **Net Worth:** Walk backwards from current `SUM(accounts.balance)` using per-period net transaction deltas.
+     - **Net Gain (Cashflow):** `External Income - External Spending` per bucket, plus KPI pills (`Income`, `Spending`, `Net Saved`, `Savings Rate %`).
+     - **Savings:** Cumulative balance across `savings`, `investment`, and `kiwisaver` accounts over time.
+   - **TanStack Query `select` Hook (`useAkahuTrendsOverview`):** Reuses the cached `["akahu", "transactions", ...]` query key so tab switches and scrubbing do zero redundant work.
+2. **Swappable Skia `<LineChart>` (`components/charts/line-chart.tsx`)**:
+   - Wraps `victory-native` XL (`CartesianChart` + `Line` + subtle `Area` fill on Skia) behind `LineChartProps` / `LineChartSeries`.
+   - Supports smooth UI-thread touch scrubbing (`useChartPressState`) to inspect any point's date and NZD value.
+3. **Trends Card & Home Tab (`components/charts/trends-card.tsx`, `app/index.tsx`, `types/store.ts`, `lib/store.ts`)**:
+   - Add a 3rd Home chart tab (`Accounts` | `Spending` | `Trends`).
+   - Metric switcher: **`Net Worth` | `Net Gain` | `Savings`**.
+   - Date range pills reversed with **`All` as default**: **`All` | `1Y` | `6M` | `3M` | `1M`** (stored in `selectedTrendsDateRange` so Spending Breakdown keeps `1M` as its default).
+
 ---
 
 ## Phase 6: Global Error Handling & Actionable Toast System
