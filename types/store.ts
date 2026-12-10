@@ -10,7 +10,7 @@ import {
   type Transaction,
   type TransactionMeta,
 } from "./akahu"
-import type { DashboardDateRange, HomeChartMode } from "./charts"
+import type { DashboardDateRange, HomeChartMode, TrendsMetricMode } from "./charts"
 
 export const BankConnectionDbRowSchema = z.object({
   id: z.string(),
@@ -296,10 +296,14 @@ export interface LockScreenState {
 export interface DashboardStoreState {
   activeChartMode: HomeChartMode
   selectedDateRange: DashboardDateRange
+  selectedTrendsDateRange: DashboardDateRange
+  selectedTrendsMetric: TrendsMetricMode
   selectedAccountSliceId: string | null
   selectedSpendingSliceId: string | null
   setActiveChartMode: (mode: HomeChartMode) => void
   setSelectedDateRange: (range: DashboardDateRange) => void
+  setSelectedTrendsDateRange: (range: DashboardDateRange) => void
+  setSelectedTrendsMetric: (metric: TrendsMetricMode) => void
   setSelectedAccountSliceId: (sliceId: string | null) => void
   setSelectedSpendingSliceId: (sliceId: string | null) => void
 }

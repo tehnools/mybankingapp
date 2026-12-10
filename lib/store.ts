@@ -9,6 +9,7 @@ import type {
   LockScreenState,
   PinFlowMode,
   SettingsFormState,
+  TrendsMetricMode,
 } from "../types"
 
 export const useAppStore = create<AppStoreState>((set) => ({
@@ -49,11 +50,15 @@ export const useLockScreenStore = create<LockScreenState>((set) => ({
 export const useDashboardStore = create<DashboardStoreState>((set) => ({
   activeChartMode: "accounts",
   selectedDateRange: "1M",
+  selectedTrendsDateRange: "ALL",
+  selectedTrendsMetric: "netWorth",
   selectedAccountSliceId: null,
   selectedSpendingSliceId: null,
   setActiveChartMode: (activeChartMode: HomeChartMode) => set({ activeChartMode }),
   setSelectedDateRange: (selectedDateRange: DashboardDateRange) =>
     set({ selectedDateRange, selectedSpendingSliceId: null }),
+  setSelectedTrendsDateRange: (selectedTrendsDateRange: DashboardDateRange) => set({ selectedTrendsDateRange }),
+  setSelectedTrendsMetric: (selectedTrendsMetric: TrendsMetricMode) => set({ selectedTrendsMetric }),
   setSelectedAccountSliceId: (selectedAccountSliceId: string | null) => set({ selectedAccountSliceId }),
   setSelectedSpendingSliceId: (selectedSpendingSliceId: string | null) => set({ selectedSpendingSliceId }),
 }))
