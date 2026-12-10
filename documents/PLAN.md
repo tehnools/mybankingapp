@@ -124,6 +124,12 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
   - Add a toggle to include or exclude **KiwiSaver** so users can view liquid net worth alongside total net worth.
 - **Global Transaction Search (Cross-Account):**
   - Unified search across all connected and manually imported accounts by merchant/payee, description, category, amount, or date range (backed by SQLite FTS5 `trigram` indexing for instant multi-year lookups).
+- **User-Defined Categories & Privacy-Safe Merchant Pattern Submissions:**
+  - Allow users to assign custom or existing categories to any payee/organisation locally in SQLite (persisted by normalized payee name and/or `meta.otherAccount`).
+  - **PII Guardrails for Crowdsourcing Future Fuzzy-Match Rules:**
+    - **Explicit Opt-In & Preview Only:** Never auto-report user rules or unmatched `"Other"` transactions in the background. Only send a suggestion when the user explicitly taps **"Suggest merchant for future matching"**, displaying the exact sanitized payload before submission.
+    - **Transfer & Personal-Payee Blocklist:** Block submissions originating from `TRANSFER` / `STANDING ORDER` / `DEBIT` entries with `meta.otherAccount` or personal particulars/references (to prevent leaking names of landlords, flatmates, or family).
+    - **Strict Sanitization & Minimal Payload:** Strip bank prefixes, card suffixes, amounts/`CURRENCY<amount>`, dates, and `6+` digit numbers, and transmit **only** `{ normalizedPattern, targetCategory }` (via a privacy-safe counter/event such as PostHog/Aptabase/Cloudflare Worker) with zero user IDs, account IDs, balances, or timestamps.
 - **Manual CSV Import & Term Deposit / External Wallet Transfer Exclusion:**
   - Support importing manual CSV statements/accounts for accounts not exposed by Akahu (such as **Term Deposits**, **Wise**, and **Revolut**).
   - Exclude transfers into Term Deposits and external finance/multi-currency apps (Wise, Revolut) from Spending Breakdown so funding those accounts isn't double-counted as spending when their CSVs are imported.
