@@ -15,7 +15,7 @@ import {
 import { akahuClient } from "../lib/akahu-client"
 import { AkahuAuth } from "../lib/akahu-auth"
 import { syncConnectionBranding } from "../lib/bank-branding"
-import { buildSpendingOverview } from "../lib/chart"
+import { buildSpendingOverview, buildTrendsOverview, getDashboardDateRangeStartIso } from "../lib/chart"
 import {
   clearAccountsDb,
   clearConnectionBrandColors,
@@ -49,15 +49,18 @@ import {
   type BankAccount,
   type BankConnection,
   type CategorySpendingSummary,
+  type DashboardDateRange,
   type SpendingOverview,
   type Transaction,
   type TransactionFilterOptions,
   type TransactionPage,
   type TransactionSyncOptions,
   type TransactionSyncProgress,
+  type TrendsOverview,
 } from "../types"
 
 export const DEFAULT_TRANSACTION_HISTORY_DAYS = 365
+export const ALL_TIME_SYNC_START_ISO = "2000-01-01T00:00:00.000Z"
 const INCREMENTAL_LOOKBACK_DAYS = 14
 const MAX_BACKGROUND_PAGES = 60
 export const TRANSACTIONS_PAGE_SIZE = 25
@@ -765,6 +768,28 @@ export const useAkahuSpendingOverview = (startDate?: string): UseQueryResult<Spe
       return await getCachedTransactionsFromDb({ startDate })
     },
     select: selectOverview,
+    enabled: hasSession,
+  })
+}
+
+export const useAkahuTrendsOverview = (range: DashboardDateRange): UseQueryResult<TrendsOverview, Error> => {
+  const { data: storedSettings } = useAkahuStoredSettings()
+  const { data: connection } = useAkahuConnection()
+  const { data: accounts } = useAkahuAccounts()
+  const hasSession = storedSettings.hasStoredTokens || connection.connected
+  const startDate = getDashboardDateRangeStartIso(range)
+
+  const selectTrends = useCallback(
+    (transactions: Transaction[]): TrendsOverview => buildTrendsOverview(transactions, accounts || [], range),
+    [accounts, range],
+  )
+
+  return useQuery<Transaction[], Error, TrendsOverview>({
+    queryKey: ["akahu", "transactions", undefined, startDate, undefined],
+    queryFn: async (): Promise<Transaction[]> => {
+      return await getCachedTransactionsFromDb({ startDate })
+    },
+    select: selectTrends,
     enabled: hasSession,
   })
 }

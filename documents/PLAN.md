@@ -70,6 +70,21 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 
 **Goal:** Add a swappable Skia `<LineChart>` wrapper (`CartesianChart` + `Line` via `victory-native` XL) in `components/charts/` calculating and visualizing **overall savings across all accounts**, **Net Gain** (income minus spending per period), and **Net Worth / Net Balance** trends over large multi-year datasets using SQLite aggregation and smooth UI-thread scrubbing.
 
+1. **Calculation Engine (`types/charts.ts`, `lib/chart.ts`, `hooks/use-akahu-data.ts`)**:
+   - **Auto Time Bucketing:** `1M` → Daily buckets, `3M` / `6M` → Weekly buckets, `1Y` / `All` → Monthly buckets.
+   - **Transfer-Safe Metrics:** Reuse `buildInternalTransferIndex` so internal, same-bank, Term Deposit, Wise, and Revolut transfers are excluded on **both** credit and debit sides:
+     - **Net Worth:** Walk backwards from current `SUM(accounts.balance)` using per-period net transaction deltas.
+     - **Net Gain (Cashflow):** `External Income - External Spending` per bucket, plus KPI pills (`Income`, `Spending`, `Net Saved`, `Savings Rate %`).
+     - **Savings:** Cumulative balance across `savings`, `investment`, and `kiwisaver` accounts over time.
+   - **TanStack Query `select` Hook (`useAkahuTrendsOverview`):** Reuses the cached `["akahu", "transactions", ...]` query key so tab switches and scrubbing do zero redundant work.
+2. **Swappable Skia `<LineChart>` (`components/charts/line-chart.tsx`)**:
+   - Wraps `victory-native` XL (`CartesianChart` + `Line` + subtle `Area` fill on Skia) behind `LineChartProps` / `LineChartSeries`.
+   - Supports smooth UI-thread touch scrubbing (`useChartPressState`) to inspect any point's date and NZD value.
+3. **Trends Card & Home Tab (`components/charts/trends-card.tsx`, `app/index.tsx`, `types/store.ts`, `lib/store.ts`)**:
+   - Add a 3rd Home chart tab (`Accounts` | `Spending` | `Trends`).
+   - Metric switcher: **`Net Worth` | `Net Gain` | `Savings`**.
+   - Date range pills reversed with **`All` as default**: **`All` | `1Y` | `6M` | `3M` | `1M`** (stored in `selectedTrendsDateRange` so Spending Breakdown keeps `1M` as its default).
+
 ---
 
 ## Phase 6: Global Error Handling & Actionable Toast System
@@ -149,3 +164,26 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 - **Achievements & Milestones:** Unlock badges, streaks, and milestone celebrations as savings targets and financial milestones are reached.
 - **Encrypted SQLite Backup to Google Drive (Free, $0 API fees):**
   - Snapshot `nz_money_manager.db` safely (`VACUUM INTO`), encrypt on-device with **AES-256-GCM** (via `expo-crypto`) using a user-chosen backup passphrase/recovery key so it can be restored on a new phone, and upload to Google Drive's hidden `appDataFolder` (`drive.appdata` non-sensitive scope — no CASA audit).
+
+---
+
+## MVP 4 (Future / Brainstorming): CI/CD, iOS & Android Deployment & OTA Updates
+
+**Goal:** Automate PR quality gates, iOS & Android builds/releases, and safe Over-the-Air (OTA) JS updates using Expo Fingerprint.
+
+- **PR CI/CD Quality Gates (GitHub Actions):**
+  - Run `tsc --noEmit`, unit/integration tests, and **Storybook / UI snapshot checks** on every PR to catch major UI regressions and **warn when existing components or snapshots are removed**.
+- **iOS & Android Deployment (EAS Build & Submit):**
+  - Automated `preview`, `staging`, and `production` builds for iOS (TestFlight / App Store) and Android (APK / Play Store).
+- **Over-the-Air (OTA) Updates with Expo Fingerprint (`expo-updates` + `@expo/fingerprint`):**
+  - Use `runtimeVersion: { policy: "fingerprint" }` so JS-only changes ship instantly via `eas update` while native binary changes automatically trigger a fresh native build instead of crashing mismatched clients.
+
+---
+
+## Stretch Goals (Post-MVP)
+
+- **Component Storybook & PR Snapshot Regression Guard:**
+  - Add Storybook stories for every UI component (`components/`).
+  - Generate and diff component snapshots in the PR CI/CD workflow to highlight major UI changes and warn reviewers if a component or story is removed.
+- **Integration Testing:**
+  - End-to-end / integration tests covering SQLite migrations, Akahu sync pipelines (with mocked SDK responses), PIN/biometric lock flows, and Home chart interactions.

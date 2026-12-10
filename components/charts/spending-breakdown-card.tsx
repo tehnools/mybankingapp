@@ -4,7 +4,11 @@ import { Text } from "../app-text"
 import { DonutChart } from "./donut-chart"
 import { ChartLegend } from "./chart-legend"
 import { SpendingCategoryPanel } from "./spending-category-panel"
-import { useAkahuSpendingOverview, useBackgroundTransactionsSync } from "../../hooks/use-akahu-data"
+import {
+  ALL_TIME_SYNC_START_ISO,
+  useAkahuSpendingOverview,
+  useBackgroundTransactionsSync,
+} from "../../hooks/use-akahu-data"
 import { formatCurrencyNzd, getDashboardDateRangeStartIso } from "../../lib/chart"
 import { useDashboardStore } from "../../lib/store"
 import { useAppTheme } from "../../lib/theme"
@@ -28,8 +32,9 @@ export const SpendingBreakdownCard = (): React.JSX.Element => {
   } = useDashboardStore()
 
   const startDate = getDashboardDateRangeStartIso(selectedDateRange)
+  const syncStartDate = selectedDateRange === "ALL" ? ALL_TIME_SYNC_START_ISO : startDate
   const { data: overview, isLoading: isLoadingTransactions } = useAkahuSpendingOverview(startDate)
-  const backgroundSync = useBackgroundTransactionsSync()
+  const backgroundSync = useBackgroundTransactionsSync({ startDate: syncStartDate })
 
   const spendingSlices = overview?.slices ?? []
   const spendingLegendItems = overview?.legendItems ?? []

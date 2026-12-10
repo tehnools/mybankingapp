@@ -20,9 +20,9 @@ export const LightAppTheme: AppTheme = {
     notification: TERRACOTTA_CORAL,
     headerBackground: TERRACOTTA_CORAL,
     headerText: "#FFFFFF",
-    positive: "#15803D",
+    positive: "#2E7D5B",
     positiveSoft: "#ECFDF5",
-    negative: "#DC2626",
+    negative: "#C94A4A",
     negativeSoft: "#FEF2F2",
   },
 }

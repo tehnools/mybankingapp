@@ -9,9 +9,12 @@ import {
   type DashboardDateRange,
   type DonutChartSlice,
   type GroupedSpendingPayee,
+  type LineChartPoint,
+  type LineChartSeries,
   type SpendingCategory,
   type SpendingOverview,
   type Transaction,
+  type TrendsOverview,
 } from "../types"
 
 export const DEFAULT_CHART_PALETTE: ReadonlyArray<string> = CHART_PALETTE
@@ -232,7 +235,7 @@ const normalizeAccountDigits = (accountNumber?: string): string => (accountNumbe
 
 const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000
 
-interface IndexedCreditEntry {
+interface IndexedAmountEntry {
   id: string
   accountId: string
   timeMs: number
@@ -242,7 +245,8 @@ interface IndexedCreditEntry {
 interface InternalTransferIndex {
   ownAccountIdsByDigits: Map<string, Set<string>>
   ownAccountIdsByBaseDigits: Map<string, Set<string>>
-  creditsByBankAndAmount: Map<string, IndexedCreditEntry[]>
+  creditsByBankAndAmount: Map<string, IndexedAmountEntry[]>
+  debitsByBankAndAmount: Map<string, IndexedAmountEntry[]>
 }
 
 const addAccountIndexEntry = (map: Map<string, Set<string>>, key: string, accountId: string): void => {
@@ -258,6 +262,15 @@ const addAccountIndexEntry = (map: Map<string, Set<string>>, key: string, accoun
 const matchesAnotherOwnAccount = (map: Map<string, Set<string>>, key: string, sourceAccountId: string): boolean => {
   const matchingAccounts = map.get(key)
   return Boolean(matchingAccounts && (matchingAccounts.size > 1 || !matchingAccounts.has(sourceAccountId)))
+}
+
+const pushIndexedEntry = (map: Map<string, IndexedAmountEntry[]>, key: string, entry: IndexedAmountEntry): void => {
+  const existing = map.get(key)
+  if (existing) {
+    existing.push(entry)
+  } else {
+    map.set(key, [entry])
+  }
 }
 
 const buildInternalTransferIndex = (
@@ -279,29 +292,30 @@ const buildInternalTransferIndex = (
     }
   }
 
-  const creditsByBankAndAmount = new Map<string, IndexedCreditEntry[]>()
+  const creditsByBankAndAmount = new Map<string, IndexedAmountEntry[]>()
+  const debitsByBankAndAmount = new Map<string, IndexedAmountEntry[]>()
   for (const tx of transactions) {
-    if (tx.amount <= 0 || !tx.connectionId) continue
-    const key = `${tx.connectionId}:${tx.amount}`
-    const entry: IndexedCreditEntry = {
+    if (tx.amount === 0 || !tx.connectionId) continue
+    const absAmount = Math.abs(tx.amount)
+    const key = `${tx.connectionId}:${absAmount}`
+    const entry: IndexedAmountEntry = {
       id: tx.id,
       accountId: tx.accountId,
       timeMs: new Date(tx.date).getTime(),
       datePrefix: tx.date.slice(0, 10),
     }
-    const existing = creditsByBankAndAmount.get(key)
-    if (existing) {
-      existing.push(entry)
+    if (tx.amount > 0) {
+      pushIndexedEntry(creditsByBankAndAmount, key, entry)
     } else {
-      creditsByBankAndAmount.set(key, [entry])
+      pushIndexedEntry(debitsByBankAndAmount, key, entry)
     }
   }
 
-  return { ownAccountIdsByDigits, ownAccountIdsByBaseDigits, creditsByBankAndAmount }
+  return { ownAccountIdsByDigits, ownAccountIdsByBaseDigits, creditsByBankAndAmount, debitsByBankAndAmount }
 }
 
-const isSameBankOrInternalTransferWithIndex = (tx: Transaction, index: InternalTransferIndex): boolean => {
-  if (tx.amount >= 0) return false
+const isInternalTransferTransaction = (tx: Transaction, index: InternalTransferIndex): boolean => {
+  if (tx.amount === 0) return false
 
   const rawType = (tx.rawType || "").toUpperCase()
   const normalizedCategory = tx.category.trim().toLowerCase()
@@ -338,14 +352,14 @@ const isSameBankOrInternalTransferWithIndex = (tx: Transaction, index: InternalT
 
   if (!tx.connectionId) return false
 
-  const expectedCreditAmount = Math.abs(tx.amount)
-  const candidates = index.creditsByBankAndAmount.get(`${tx.connectionId}:${expectedCreditAmount}`)
+  const oppositeMap = tx.amount < 0 ? index.creditsByBankAndAmount : index.debitsByBankAndAmount
+  const candidates = oppositeMap.get(`${tx.connectionId}:${Math.abs(tx.amount)}`)
   if (!candidates || candidates.length === 0) return false
 
   const txTime = new Date(tx.date).getTime()
   const txDatePrefix = tx.date.slice(0, 10)
 
-  return candidates.some((candidate: IndexedCreditEntry): boolean => {
+  return candidates.some((candidate: IndexedAmountEntry): boolean => {
     if (candidate.id === tx.id || candidate.accountId === tx.accountId) return false
     if (Number.isNaN(txTime) || Number.isNaN(candidate.timeMs)) {
       return txDatePrefix === candidate.datePrefix
@@ -353,6 +367,9 @@ const isSameBankOrInternalTransferWithIndex = (tx: Transaction, index: InternalT
     return Math.abs(txTime - candidate.timeMs) <= TWO_DAYS_MS
   })
 }
+
+const isSameBankOrInternalTransferWithIndex = (tx: Transaction, index: InternalTransferIndex): boolean =>
+  tx.amount < 0 && isInternalTransferTransaction(tx, index)
 
 export const isSameBankOrInternalTransfer = (
   tx: Transaction,
@@ -1159,5 +1176,150 @@ export const buildSpendingOverview = (
     legendItems,
     totalSpending,
     payeesBySliceId,
+  }
+}
+
+type TrendsBucketGranularity = "day" | "week" | "month"
+
+const SAVINGS_ACCOUNT_TYPES = new Set<BankAccount["type"]>(["savings", "investment", "kiwisaver"])
+
+const resolveTrendsGranularity = (range: DashboardDateRange): TrendsBucketGranularity => {
+  if (range === "1M") return "day"
+  if (range === "3M" || range === "6M") return "week"
+  return "month"
+}
+
+const formatBucketLabel = (bucketKey: string, granularity: TrendsBucketGranularity): string => {
+  if (granularity === "month") {
+    const [year, month] = bucketKey.split("-")
+    const date = new Date(Date.UTC(Number(year), Number(month) - 1, 1))
+    if (Number.isNaN(date.getTime())) return bucketKey
+    const monthShort = date.toLocaleDateString("en-NZ", { month: "short", timeZone: "UTC" })
+    return `${monthShort} '${year.slice(2)}`
+  }
+
+  const date = new Date(`${bucketKey}T00:00:00.000Z`)
+  if (Number.isNaN(date.getTime())) return bucketKey
+  return date.toLocaleDateString("en-NZ", { day: "numeric", month: "short", timeZone: "UTC" })
+}
+
+const getTrendsBucketKey = (isoDate: string, granularity: TrendsBucketGranularity): string | null => {
+  const parsed = new Date(isoDate)
+  if (Number.isNaN(parsed.getTime())) return null
+
+  const year = parsed.getUTCFullYear()
+  const month = parsed.getUTCMonth()
+  const day = parsed.getUTCDate()
+
+  if (granularity === "month") {
+    return `${year}-${String(month + 1).padStart(2, "0")}`
+  }
+
+  if (granularity === "week") {
+    const dayOfWeek = parsed.getUTCDay()
+    const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek
+    const monday = new Date(Date.UTC(year, month, day + mondayOffset))
+    return monday.toISOString().slice(0, 10)
+  }
+
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`
+}
+
+export const buildTrendsOverview = (
+  transactions: Transaction[],
+  ownAccounts: BankAccount[] = [],
+  range: DashboardDateRange = "ALL",
+): TrendsOverview => {
+  const granularity = resolveTrendsGranularity(range)
+  const transferIndex = buildInternalTransferIndex(transactions, ownAccounts)
+
+  const currentNetWorth = ownAccounts.reduce((sum: number, acc: BankAccount): number => sum + acc.balance, 0)
+  const savingsAccountIds = new Set<string>(
+    ownAccounts.filter((acc: BankAccount): boolean => SAVINGS_ACCOUNT_TYPES.has(acc.type)).map((acc) => acc.id),
+  )
+  const currentSavings = ownAccounts
+    .filter((acc: BankAccount): boolean => SAVINGS_ACCOUNT_TYPES.has(acc.type))
+    .reduce((sum: number, acc: BankAccount): number => sum + acc.balance, 0)
+
+  const buckets = new Map<
+    string,
+    {
+      income: number
+      spending: number
+      savingsDelta: number
+    }
+  >()
+
+  let totalIncome = 0
+  let totalSpending = 0
+
+  for (const tx of transactions) {
+    const key = getTrendsBucketKey(tx.date, granularity)
+    if (!key) continue
+
+    let bucket = buckets.get(key)
+    if (!bucket) {
+      bucket = { income: 0, spending: 0, savingsDelta: 0 }
+      buckets.set(key, bucket)
+    }
+
+    if (savingsAccountIds.has(tx.accountId)) {
+      bucket.savingsDelta += tx.amount
+    }
+
+    if (isInternalTransferTransaction(tx, transferIndex)) continue
+
+    if (tx.amount > 0) {
+      bucket.income += tx.amount
+      totalIncome += tx.amount
+    } else if (tx.amount < 0) {
+      const absAmount = Math.abs(tx.amount)
+      bucket.spending += absAmount
+      totalSpending += absAmount
+    }
+  }
+
+  const sortedKeys = Array.from(buckets.keys()).sort()
+  const netWorthPoints: LineChartPoint[] = new Array(sortedKeys.length)
+  const savingsPoints: LineChartPoint[] = new Array(sortedKeys.length)
+  const netGainPoints: LineChartPoint[] = new Array(sortedKeys.length)
+
+  let runningNetWorth = currentNetWorth
+  let runningSavings = currentSavings
+
+  for (let index = sortedKeys.length - 1; index >= 0; index -= 1) {
+    const key = sortedKeys[index]
+    const bucket = buckets.get(key)!
+    const label = formatBucketLabel(key, granularity)
+    const netDelta = bucket.income - bucket.spending
+
+    netWorthPoints[index] = { x: index, label, value: runningNetWorth }
+    savingsPoints[index] = { x: index, label, value: runningSavings }
+    netGainPoints[index] = { x: index, label, value: netDelta }
+
+    runningNetWorth -= netDelta
+    runningSavings -= bucket.savingsDelta
+  }
+
+  const netGainTotal = totalIncome - totalSpending
+  const savingsRatePct = totalIncome > 0 ? (netGainTotal / totalIncome) * 100 : 0
+
+  const netWorthSeries: LineChartSeries[] =
+    netWorthPoints.length > 0 ? [{ id: "netWorth", label: "Net Worth", color: "#10B981", points: netWorthPoints }] : []
+  const netGainSeries: LineChartSeries[] =
+    netGainPoints.length > 0 ? [{ id: "netGain", label: "Net Gain", color: "#2563EB", points: netGainPoints }] : []
+  const savingsSeries: LineChartSeries[] =
+    savingsPoints.length > 0 ? [{ id: "savings", label: "Savings", color: "#8B5CF6", points: savingsPoints }] : []
+
+  return {
+    netWorthSeries,
+    netGainSeries,
+    savingsSeries,
+    currentNetWorth,
+    currentSavings,
+    totalIncome,
+    totalSpending,
+    netGainTotal,
+    savingsRatePct,
   }
 }

@@ -3,7 +3,7 @@ import { z } from "zod"
 export const DashboardDateRangeSchema = z.enum(["ALL", "1Y", "6M", "3M", "1M"])
 export type DashboardDateRange = z.infer<typeof DashboardDateRangeSchema>
 
-export type HomeChartMode = "accounts" | "spending"
+export type HomeChartMode = "accounts" | "spending" | "trends"
 
 export const SPENDING_CATEGORIES = [
   "Rent & Housing",
@@ -76,7 +76,7 @@ export interface ChartLegendProps {
   emptyMessage?: string
 }
 
-export interface LineChartPoint {
+export type LineChartPoint = {
   x: number
   label: string
   value: number
@@ -93,4 +93,20 @@ export interface LineChartProps {
   series: LineChartSeries[]
   height?: number
   formatYValue?: (value: number) => string
+  onScrubPoint?: (point: LineChartPoint | null) => void
+  emptyMessage?: string
+}
+
+export type TrendsMetricMode = "netWorth" | "netGain" | "savings"
+
+export interface TrendsOverview {
+  netWorthSeries: LineChartSeries[]
+  netGainSeries: LineChartSeries[]
+  savingsSeries: LineChartSeries[]
+  currentNetWorth: number
+  currentSavings: number
+  totalIncome: number
+  totalSpending: number
+  netGainTotal: number
+  savingsRatePct: number
 }
