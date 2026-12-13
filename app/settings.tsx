@@ -38,6 +38,51 @@ const maskToken = (token: string, prefixLen = 12): string => {
   return `${token.slice(0, prefixLen)}••••••••••••${token.slice(-2)}`
 }
 
+const formatAutoPastedTokenLabel = (appToken: string | null, userToken: string | null): string => {
+  if (appToken && userToken) return "App ID Token & User Access Token"
+  if (appToken) return "App ID Token"
+  return "User Access Token"
+}
+
+const resolveSettingsSuccessMessage = ({
+  pinCompleted,
+  pinBiometricsEnabled,
+  tokensSaved,
+  savedEmail,
+  formUnlocked,
+  wiped,
+  isFormLocked,
+  pastedAppToken,
+  pastedUserToken,
+}: {
+  pinCompleted: boolean
+  pinBiometricsEnabled: boolean
+  tokensSaved: boolean
+  savedEmail?: string
+  formUnlocked: boolean
+  wiped: boolean
+  isFormLocked: boolean
+  pastedAppToken: string | null
+  pastedUserToken: string | null
+}): string | null => {
+  switch (true) {
+    case pinCompleted && pinBiometricsEnabled:
+      return "6-digit PIN set & Biometric Unlock enabled!"
+    case pinCompleted:
+      return "6-digit PIN set! Your Akahu tokens are now locked."
+    case tokensSaved:
+      return `Tokens verified & saved${savedEmail ? ` (${savedEmail})` : ""}!`
+    case formUnlocked:
+      return "Form unlocked for editing."
+    case wiped:
+      return "All Akahu tokens and PIN have been wiped from storage."
+    case !isFormLocked && Boolean(pastedAppToken || pastedUserToken):
+      return `Auto-pasted ${formatAutoPastedTokenLabel(pastedAppToken, pastedUserToken)} from clipboard!`
+    default:
+      return null
+  }
+}
+
 const SettingsScreen = (): React.JSX.Element => {
   const { colors } = useAppTheme()
   const { data: connectionStatus, isLoading: isCheckingConnection } = useAkahuConnection()
@@ -96,25 +141,17 @@ const SettingsScreen = (): React.JSX.Element => {
   const lastAutoPastedApp = pasteMutation.data?.pastedAppToken || autoPasteQuery.data?.pastedAppToken || null
   const lastAutoPastedUser = pasteMutation.data?.pastedUserToken || autoPasteQuery.data?.pastedUserToken || null
 
-  const activeSuccess = completePinMutation.isSuccess
-    ? completePinMutation.data.biometricsEnabled
-      ? "6-digit PIN set & Biometric Unlock enabled!"
-      : "6-digit PIN set! Your Akahu tokens are now locked."
-    : saveMutation.isSuccess && !saveMutation.data.needsPinSetup
-      ? `Tokens verified & saved${saveMutation.data.user?.email ? ` (${saveMutation.data.user.email})` : ""}!`
-      : (unlockMutation.isSuccess || verifyPinEditMutation.isSuccess) && isUnlockedForEditing
-        ? "Form unlocked for editing."
-        : wipeMutation.isSuccess && !hasStoredTokens
-          ? "All Akahu tokens and PIN have been wiped from storage."
-          : !isFormLocked && (lastAutoPastedApp || lastAutoPastedUser)
-            ? `Auto-pasted ${
-                lastAutoPastedApp && lastAutoPastedUser
-                  ? "App ID Token & User Access Token"
-                  : lastAutoPastedApp
-                    ? "App ID Token"
-                    : "User Access Token"
-              } from clipboard!`
-            : null
+  const activeSuccess = resolveSettingsSuccessMessage({
+    pinCompleted: completePinMutation.isSuccess,
+    pinBiometricsEnabled: Boolean(completePinMutation.data?.biometricsEnabled),
+    tokensSaved: saveMutation.isSuccess && !saveMutation.data.needsPinSetup,
+    savedEmail: saveMutation.data?.user?.email,
+    formUnlocked: (unlockMutation.isSuccess || verifyPinEditMutation.isSuccess) && isUnlockedForEditing,
+    wiped: wipeMutation.isSuccess && !hasStoredTokens,
+    isFormLocked,
+    pastedAppToken: lastAutoPastedApp,
+    pastedUserToken: lastAutoPastedUser,
+  })
 
   const clearMutationStates = (): void => {
     saveMutation.reset()
