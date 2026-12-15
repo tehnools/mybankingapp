@@ -1,4 +1,10 @@
 export {
+  createServerContainer,
+  getDefaultServerContainer,
+  type ServerContainer,
+} from "./container"
+export { createHealthHandler, createHelloHandler } from "./handlers/hello"
+export {
   createConsoleLogger,
   createLoggerFromEnv,
   createNoopLogger,
@@ -9,10 +15,3 @@ export {
   type OtelLoggerOptions,
   type ServerLogger,
 } from "./logging/logger"
-export {
-  createServerContainer,
-  createTrpcContext,
-  type ServerContainer,
-  type TrpcContext,
-} from "./trpc/container"
-export { appRouter, type AppRouter } from "./trpc/router"

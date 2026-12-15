@@ -1,3 +1,4 @@
-import { defineEventHandler } from "h3"
+import { getDefaultServerContainer } from "../container"
+import { createHealthHandler } from "../handlers/hello"
 
-export default defineEventHandler((): { ok: true } => ({ ok: true }))
+export default createHealthHandler(getDefaultServerContainer())

@@ -156,12 +156,12 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
 ---
 
 
-## MVP 3 (Future / Brainstorming): Self-Hosted Sync Server (tRPC + Nitro/h3 + Neon / Docker)
+## MVP 3 (Future / Brainstorming): Self-Hosted Sync Server (Nitro + h3 + Neon / Docker)
 
-**Goal:** Remove long-lived Akahu credentials from the mobile client for public/open-source agnostic builds by providing an optional self-hosted personal sync server built with **tRPC + Nitro & h3** (deployable to **Vercel + Neon**, **Cloudflare**, or a home **Docker** container) alongside the App Store-friendly offline CSV-first flow.
+**Goal:** Remove long-lived Akahu credentials from the mobile client for public/open-source agnostic builds by providing an optional self-hosted personal sync server built with **Nitro & h3** (REST endpoints sharing `types/` + Zod schemas with the mobile app, deployable to **Vercel + Neon**, **Cloudflare**, or a home **Docker** container) alongside the App Store-friendly offline CSV-first flow.
 
-- **Self-Hosted Personal Sync Server (1-User Owned Backend — tRPC + Nitro & h3):**
-  - Type-safe **tRPC** API (`AppRouter` shared as a type-only import with the mobile app) powered by **Nitro & h3**, deployable via **Vercel + Neon Postgres (free tier)**, Cloudflare, or **Docker (`docker compose up`)** at home (Raspberry Pi / NAS, reachable over LAN, Tailscale, or Cloudflare Tunnel).
+- **Self-Hosted Personal Sync Server (1-User Owned Backend — Nitro & h3 REST):**
+  - Clean REST API powered by **Nitro & h3** with shared `types/` + Zod validation, deployable via **Vercel + Neon Postgres (free tier)**, Cloudflare, or **Docker (`docker compose up`)** at home (Raspberry Pi / NAS, reachable over LAN, Tailscale, or Cloudflare Tunnel).
   - Stores the user's Akahu Personal App credentials strictly server-side (encrypted at rest, optional Akahu CIDR IP restriction) — never on the phone or OS clipboard.
   - Issues **short-lived, revocable session tokens** (with rotating refresh tokens and reuse detection) to the mobile app (`Settings → Self-Hosted Sync Server`).
   - **Security Rationale (Defense in Depth):** Manual token regeneration on `my.akahu.nz` only helps _after_ a user discovers a compromise; keeping static Akahu tokens server-side with expiring sessions limits the **silent compromise window** if a client device or clipboard is quietly compromised.

@@ -16,7 +16,6 @@
     "@opentelemetry/resources": "^3.1.2",
     "@opentelemetry/sdk-logs": "^3.1.2",
     "@opentelemetry/semantic-conventions": "^1.45.0",
-    "@trpc/server": "^11.36.15",
     "h3": "^2.1.1",
     "nitropack": "^2.14.0",
     "zod": "^4.6.7"
