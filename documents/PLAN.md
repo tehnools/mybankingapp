@@ -165,6 +165,9 @@ By guiding each user to sign up on Akahu as a Personal App developer, accept Aka
   - Stores the user's Akahu Personal App credentials strictly server-side (encrypted at rest, optional Akahu CIDR IP restriction) — never on the phone or OS clipboard.
   - Issues **short-lived, revocable session tokens** (with rotating refresh tokens and reuse detection) to the mobile app (`Settings → Self-Hosted Sync Server`).
   - **Security Rationale (Defense in Depth):** Manual token regeneration on `my.akahu.nz` only helps _after_ a user discovers a compromise; keeping static Akahu tokens server-side with expiring sessions limits the **silent compromise window** if a client device or clipboard is quietly compromised.
+- **Pluggable Logging & Optional OpenTelemetry (OTel) Collector:**
+  - User-selectable log/telemetry adapter injected via the server container (`LOG_PROVIDER=console | otel | noop`), defaulting to structured `console` JSON logs, with optional OTLP/HTTP export to an **OpenTelemetry Collector** (e.g. an optional `otel-collector` Docker Compose profile or hosted OTLP endpoint like Grafana/Axiom/SigNoz/Honeycomb).
+  - Strict PII scrubbing so Akahu tokens, bank account numbers, descriptions, and balances are never logged.
 - **App Store / Google Play Compliance & Zero Third-Party Liability:**
   - Public store builds default to **Offline NZ Bank CSV Import** (plus an optional **Demo / Sample Data** mode for store reviewers), with Self-Hosted Sync Server as an optional advanced setting.
   - Each self-hoster owns their own Akahu Personal App, backend, and Neon DB (`$0` cost, no shared multi-user data custody or Akahu Full App commercial fees).

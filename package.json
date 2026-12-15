@@ -20,7 +20,15 @@
     "eas:prod": "pnpm eas build -p android --profile production",
     "eas:submit": "pnpm eas submit",
     "format": "prettier --write .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "server:dev": "pnpm --dir server dev",
+    "server:build": "pnpm --dir server build",
+    "server:typecheck": "pnpm --dir server typecheck",
+    "server:test": "pnpm --dir server test",
+    "server:start": "pnpm --dir server start",
+    "server:docker:up": "docker compose -f server/docker-compose.yml up --build -d",
+    "server:docker:up:otel": "LOG_PROVIDER=otel docker compose -f server/docker-compose.yml --profile otel up --build -d",
+    "server:docker:down": "docker compose -f server/docker-compose.yml --profile otel down"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",

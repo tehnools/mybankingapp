@@ -1,2 +1,7 @@
 nodeLinker: hoisted
 shamefullyHoist: true
+packages:
+  - server
+allowBuilds:
+  esbuild: true
+  protobufjs: false

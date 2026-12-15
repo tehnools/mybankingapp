@@ -1,8 +1,19 @@
 .vscode
+// deps
 node_modules
+
+// environment folders
+.env
+.env.local
+.env.preview
+.env.production
+
+
+// build folders
+ios
+android
 dist
 .expo
 web-build
-
-ios
-android
+.nitro
+.output
